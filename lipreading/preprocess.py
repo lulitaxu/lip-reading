@@ -45,15 +45,31 @@ def normalize_frames(frames, max_frames=MAX_FRAMES):
     return batch[None, None, :, :, :]
 
 
+_FACE_MESH = None
+_FACE_MESH_TRIED = False
+
+
+def _face_mesh():
+    global _FACE_MESH, _FACE_MESH_TRIED
+    if not _FACE_MESH_TRIED:
+        _FACE_MESH_TRIED = True
+        try:
+            import mediapipe as mp
+
+            _FACE_MESH = mp.solutions.face_mesh.FaceMesh(
+                static_image_mode=True, max_num_faces=1
+            )
+        except Exception:
+            _FACE_MESH = None
+    return _FACE_MESH
+
+
 def mouth_center(frame):
-    try:
-        import mediapipe as mp
-    except ImportError:
+    face_mesh = _face_mesh()
+    if face_mesh is None:
         height, width = frame.shape[:2]
         return width / 2, height * 0.72
-    face_mesh = mp.solutions.face_mesh.FaceMesh(static_image_mode=False, max_num_faces=1)
-    result = face_mesh.process(frame[:, :, ::-1])
-    face_mesh.close()
+    result = face_mesh.process(np.ascontiguousarray(frame[:, :, ::-1]))
     if not result.multi_face_landmarks:
         height, width = frame.shape[:2]
         return width / 2, height * 0.72
