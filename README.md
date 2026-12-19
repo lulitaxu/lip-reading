@@ -12,7 +12,7 @@ No pretrained checkpoint is bundled. Public LipNet weights exist in old Keras re
 
 1. Open `notebooks/train_grid_colab.ipynb` in Colab.
 2. Runtime, change runtime type, GPU.
-3. Run all cells. It clones this repo, downloads GRID speakers 1 to 5 plus alignments from Zenodo, builds mouth crops, trains 30 epochs, and saves `checkpoints/lipnet-grid.pt`.
+3. Run all cells. It clones this repo, downloads GRID speakers 1 to 5 plus alignments from Zenodo, builds mouth crops, shows a mouth-crop montage to check before training, trains on speakers 1 to 4 with speaker 5 held out for validation, warm-starting from the epoch-10 checkpoint in Drive if present and running to epoch 40, prints train vs val character error rate every 5 epochs, and saves `checkpoints/lipnet-grid.pt` with a checkpoint to Drive every epoch.
 4. Download that checkpoint file to your laptop into `checkpoints/`.
 5. Widen `SPEAKERS` in the notebook for a better model. Each speaker is about 400 MB. Speaker 21 has no video.
 
