@@ -40,6 +40,11 @@ def edit_distance(left, right):
 def snap_word(word, options):
     cleaned = re.sub(r"[^a-z0-9]", "", word.lower())
     cleaned = DIGIT_WORDS.get(cleaned, cleaned)
+    if options == DIGITS and cleaned.isalpha():
+        nearest = min(
+            DIGIT_WORDS, key=lambda option: (edit_distance(cleaned, option), option)
+        )
+        return DIGIT_WORDS[nearest]
     return min(options, key=lambda option: (edit_distance(cleaned, option), option))
 
 
