@@ -4,6 +4,7 @@ import sys
 import numpy as np
 
 from lipreading.ctc import greedy_decode
+from lipreading.grammar import snap_sentence
 from lipreading.preprocess import mouth_crop, normalize_frames
 
 
@@ -82,6 +83,7 @@ def main():
     parser.add_argument("--webcam", action="store_true")
     parser.add_argument("--checkpoint", default="checkpoints/lipnet-grid.pt")
     parser.add_argument("--synthetic", action="store_true")
+    parser.add_argument("--grammar-snap", action="store_true")
     args = parser.parse_args()
     if args.synthetic:
         synthetic()
@@ -92,7 +94,8 @@ def main():
         frames = read_video(args.video)
     else:
         parser.error("give --video, --webcam, or --synthetic")
-    print(predict(frames, args.checkpoint))
+    result = predict(frames, args.checkpoint)
+    print(snap_sentence(result) if args.grammar_snap else result)
 
 
 if __name__ == "__main__":
