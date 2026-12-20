@@ -24,9 +24,13 @@ GRID sentences fit fixed slots: command, colour, preposition, letter, digit, adv
 
 On the 5 saved v2 validation examples (not the full 200-clip validation set), snap moved CER 0.5049 to 0.3495 and word error rate 0.8333 to 0.5667. Reproduce with `python scripts/evaluate_grammar_snap.py`, or score your own pairs with `--pairs pairs.json`.
 
-## V3 training plan
+## V3 training result
 
-`notebooks/train_grid_kaggle_v3.ipynb` trains on speakers 1 to 9 (about 9,000 clips), validates on held-out speaker 10, runs 25 epochs, warm-starts from the epoch-19 checkpoint if attached as a Kaggle input, reports raw and grammar-snap CER, and saves `lipnet-grid-best.pt` at the best validation eval point. Check Kaggle GPU quota and session limits before starting. V2 plateaued after about epoch 15, so more speakers is the lever, not more epochs on the same speakers.
+`notebooks/train_grid_kaggle_v3.ipynb` trained on speakers 1 to 9, validated on held-out speaker 10, ran 25 epochs (epochs 0 to 24), and warm-started from the v2 epoch-19 checkpoint. Kaggle run `bybllessed/train-grid-kaggle` Version 4 finished successfully. Best validation CER was 0.5869 raw and 0.621 grammar-snap at the epoch 9 evaluation. Final validation CER was 0.5907 raw and 0.6373 grammar-snap. Final logged training value was 1.3544 at epoch 24. Baseline before v3 training was 0.5944 raw and 0.6473 grammar-snap on speaker 10.
+
+Grammar snap was worse than raw CER at every full 200-clip validation evaluation in v3, even though it helped on the 5 saved v2 examples. Do not claim snap helps on the full set. The v3 numbers are not directly comparable with the v2 best CER 0.5724, because v2 validated on held-out speaker 5 and v3 validated on held-out speaker 10. Over half the characters are still wrong on the unseen speaker, so this is still a working prototype, not an accurate reader.
+
+The best v3 checkpoint is `lipnet-grid-best.pt` (54.94 MB on Kaggle). Checkpoints stay out of git.
 
 ## Run locally
 
