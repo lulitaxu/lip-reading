@@ -32,6 +32,12 @@ Grammar snap was worse than raw CER at every full 200-clip validation evaluation
 
 The best v3 checkpoint is `lipnet-grid-best.pt` (54.94 MB on Kaggle). Checkpoints stay out of git.
 
+## V4 training, ready to run
+
+`notebooks/train_grid_kaggle_v4.ipynb` runs `scripts/train_grid_v4.py` on Kaggle GPU. It trains on 19 speakers (1 to 20 except held-out speaker 10, so CER compares directly with the v3 speaker-10 best CER 0.5869), 30 epochs, augmentation (horizontal flip, shift, brightness, speed, time mask), cosine learning rate with 2-epoch warmup at lr 3e-4, mixed precision, EMA weights evaluated beside raw weights every epoch, and the best raw-CER checkpoint saved as `lipnet-grid-v4-best.pt`. Grammar snap stays off. Attach the v3 best checkpoint as a Kaggle input to warm-start, or it starts fresh. Expect about 8 GB of GRID downloads and about 7 GB of mouth-crop cache on disk.
+
+The v3 best checkpoint load test passes on CPU: `python scripts/smoke_checkpoint.py --checkpoint checkpoints/lipnet-grid-v3-best.pt` loads strict with 0 missing and 0 unexpected keys, 4,575,174 parameters, finite logits of shape (1, 75, 38).
+
 ## Run locally
 
 ```bash
