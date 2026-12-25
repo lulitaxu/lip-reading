@@ -160,7 +160,7 @@ def baseline_cers(texts):
     return baseline_report(texts)
 
 
-def load_crops(video_path, return_misses=False):
+def load_crops(video_path, return_misses=False, tolerant=False, return_stats=False):
     import cv2
 
     from lipreading.preprocess import mouth_crop_sequence, resize_gray, to_gray
@@ -175,11 +175,13 @@ def load_crops(video_path, return_misses=False):
     capture.release()
     if not frames:
         raise ValueError(f"no frames decoded from {video_path}")
-    raw_crops, misses = mouth_crop_sequence(frames)
+    raw_crops, misses, stats = mouth_crop_sequence(frames, tolerant=tolerant, return_stats=True)
     crops = [resize_gray(to_gray(crop)) for crop in raw_crops]
     while len(crops) < 75:
         crops.append(crops[-1])
     stacked = np.stack(crops).astype(np.uint8)
+    if return_stats:
+        return stacked, misses, stats
     return (stacked, misses) if return_misses else stacked
 
 
@@ -195,7 +197,18 @@ def cache_fingerprint(items):
 
 
 def _cache_worker(item):
-    return load_crops(item[1], return_misses=True)
+    try:
+        return load_crops(item[1], tolerant=True, return_stats=True)
+    except Exception as error:
+        stats = {
+            "misses": 75,
+            "frames": 75,
+            "miss_fraction": 1.0,
+            "fallback": "failed",
+            "strict_pass": False,
+            "error": f"{type(error).__name__}: {error}",
+        }
+        return np.zeros((75, 50, 100), dtype=np.uint8), 75, stats
 
 
 def _write_cache_meta(meta_path, meta):
@@ -220,13 +233,21 @@ def cache_split(items, cache_path, workers=1):
                 "instead of training on stale crops."
             )
         if meta.get("complete") and cache_path.exists() and cache_path.stat().st_size == expected_bytes:
-            print("crop cache hit", cache_path, len(items), "clips, face-miss frames", meta.get("total_misses"), flush=True)
+            print("crop cache hit", cache_path, len(items), "clips, face-miss frames", meta.get("total_misses"),
+                  "quality", meta.get("quality"), flush=True)
             return np.memmap(cache_path, dtype=np.uint8, mode="r", shape=shape), [item[2] for item in items]
     done = int(meta.get("done", 0)) if meta else 0
     total_misses = int(meta.get("total_misses", 0)) if meta else 0
+    quality = dict(meta.get("quality") or {}) if meta else {}
     if done and (not cache_path.exists() or cache_path.stat().st_size != expected_bytes):
         print("partial crop cache file missing or wrong size, restarting cache", cache_path, flush=True)
-        done, total_misses = 0, 0
+        done, total_misses, quality = 0, 0, {}
+    quality.setdefault("strict_pass_clips", done)
+    quality.setdefault("high_miss_clips", 0)
+    quality.setdefault("center_fallback_clips", 0)
+    quality.setdefault("failed_clips", 0)
+    quality.setdefault("bad_clips", [])
+    quality.setdefault("stats_from_index", done if meta and not meta.get("quality") else 0)
     if done >= len(items):
         done = len(items)
     meta = {
@@ -237,6 +258,7 @@ def cache_split(items, cache_path, workers=1):
         "done": done,
         "complete": done == len(items),
         "total_misses": total_misses,
+        "quality": quality,
         "backend": os.environ.get("LIP_MEDIAPIPE_BACKEND", "auto"),
     }
     if done == len(items) and cache_path.exists():
@@ -257,68 +279,114 @@ def cache_split(items, cache_path, workers=1):
     if done:
         print("resuming crop cache", cache_path, "at", done, "/", len(items), flush=True)
     started = time.time()
+    start_done = done
     remaining = items[done:]
+    new_bad = 0
+
+    def record(result):
+        nonlocal done, total_misses, new_bad
+        stacked, misses = result[:2]
+        stats = result[2] if len(result) > 2 else {
+            "misses": misses, "frames": 75, "miss_fraction": misses / 75,
+            "fallback": "previous_reuse" if misses else "none",
+            "strict_pass": misses <= 0.25 * 75,
+        }
+        item = items[done]
+        crops[done] = stacked
+        done += 1
+        total_misses += misses
+        fallback = stats.get("fallback", "none")
+        if stats.get("strict_pass"):
+            quality["strict_pass_clips"] += 1
+        else:
+            new_bad += 1
+            if fallback == "high_miss_previous_reuse":
+                quality["high_miss_clips"] += 1
+            elif fallback == "center":
+                quality["center_fallback_clips"] += 1
+            elif fallback == "failed":
+                quality["failed_clips"] += 1
+            entry = {
+                "index": done - 1, "speaker": item[0], "clip": Path(item[1]).stem,
+                "misses": stats.get("misses", misses), "frames": stats.get("frames", 75),
+                "fallback": fallback,
+            }
+            if stats.get("error"):
+                entry["error"] = stats["error"]
+            if len(quality["bad_clips"]) < 1000:
+                quality["bad_clips"].append(entry)
+            print("bad clip kept with fallback", entry, flush=True)
+            crops.flush()
+            meta.update(done=done, total_misses=total_misses, quality=quality, complete=False)
+            _write_cache_meta(meta_path, meta)
+        if done % 100 == 0:
+            crops.flush()
+            meta.update(done=done, total_misses=total_misses, quality=quality, complete=False)
+            _write_cache_meta(meta_path, meta)
+        if done % 500 == 0 or done == len(items):
+            rate = (done - start_done) / max(1.0, time.time() - started)
+            print("cached", done, "/", len(items), f"{rate:.1f} clips/s",
+                  "strict", quality["strict_pass_clips"], "bad", new_bad, flush=True)
+        processed = done - start_done
+        if processed == 100 and new_bad > 50:
+            raise RuntimeError(
+                f"crop quality circuit breaker: {new_bad}/100 new clips failed strict crop; "
+                "landmarker or data is systemically broken, progress saved"
+            )
+
     try:
         if workers > 1:
             import multiprocessing
 
             with multiprocessing.Pool(workers) as pool:
-                results = pool.imap(_cache_worker, remaining, chunksize=8)
-                for stacked, misses in results:
-                    crops[done] = stacked
-                    done += 1
-                    total_misses += misses
-                    if done % 100 == 0:
-                        crops.flush()
-                        meta.update(done=done, total_misses=total_misses)
-                        _write_cache_meta(meta_path, meta)
-                    if done % 500 == 0 or done == len(items):
-                        rate = (done - (len(items) - len(remaining))) / max(1.0, time.time() - started)
-                        print("cached", done, "/", len(items), f"{rate:.1f} clips/s", flush=True)
+                for result in pool.imap(_cache_worker, remaining, chunksize=8):
+                    record(result)
         else:
             for item in remaining:
-                crops[done], misses = load_crops(item[1], return_misses=True)
-                done += 1
-                total_misses += misses
-                if done % 100 == 0:
-                    crops.flush()
-                    meta.update(done=done, total_misses=total_misses)
-                    _write_cache_meta(meta_path, meta)
-                if done % 500 == 0 or done == len(items):
-                    print("cached", done, "/", len(items), flush=True)
+                record(_cache_worker(item))
     except BaseException:
         crops.flush()
-        meta.update(done=done, total_misses=total_misses, complete=False)
+        meta.update(done=done, total_misses=total_misses, quality=quality, complete=False)
         _write_cache_meta(meta_path, meta)
         print("crop cache progress saved at", done, "/", len(items), "rerun to resume", flush=True)
         raise
     crops.flush()
-    meta.update(done=done, total_misses=total_misses, complete=True)
+    meta.update(done=done, total_misses=total_misses, quality=quality, complete=True)
     _write_cache_meta(meta_path, meta)
-    print("face-miss frames reused from previous crop", total_misses, "of", len(items) * 75, flush=True)
+    print("face-miss frames", total_misses, "of", len(items) * 75, "quality", quality, flush=True)
     del crops
     return np.memmap(cache_path, dtype=np.uint8, mode="r", shape=shape), meta["texts"]
 
 
-def resolve_cache_path(work_path, input_dir):
+def resolve_cache_path(work_path, input_dir, items=None):
     work_path = Path(work_path)
     if work_path.exists() or not input_dir:
         return work_path
     candidates = sorted(Path(input_dir).glob(f"**/{work_path.name}")) if Path(input_dir).exists() else []
+    fingerprint = cache_fingerprint(items)[0] if items else None
+    usable = []
     for candidate in candidates:
         meta_path = candidate.with_suffix(".json")
-        if meta_path.exists():
-            try:
-                if json.loads(meta_path.read_text()).get("complete"):
-                    print("using complete crop cache from input", candidate, flush=True)
-                    return candidate
-            except (OSError, ValueError):
-                continue
-        print("copying partial crop cache from input to resume", candidate, flush=True)
-        shutil.copy2(candidate, work_path)
-        if meta_path.exists():
-            shutil.copy2(meta_path, work_path.with_suffix(".json"))
+        if not meta_path.exists():
+            continue
+        try:
+            candidate_meta = json.loads(meta_path.read_text())
+        except (OSError, ValueError):
+            continue
+        if fingerprint and candidate_meta.get("fingerprint") != fingerprint:
+            print("ignoring stale crop cache from input", candidate, flush=True)
+            continue
+        usable.append((bool(candidate_meta.get("complete")), int(candidate_meta.get("done", 0)), candidate, meta_path))
+    if not usable:
         return work_path
+    complete, done, candidate, meta_path = max(usable, key=lambda entry: (entry[0], entry[1]))
+    if complete:
+        print("using complete crop cache from input", candidate, flush=True)
+        return candidate
+    print("copying partial crop cache from input to resume at", done, candidate, flush=True)
+    work_path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(candidate, work_path)
+    shutil.copy2(meta_path, work_path.with_suffix(".json"))
     return work_path
 
 
@@ -435,12 +503,12 @@ def main():
         raise SystemExit("early guard: expected 19000 train clips and 200 val clips")
     train_crops, train_texts = cache_split(
         train_items,
-        resolve_cache_path(work_dir / f"train-crops-v{VERSION}.dat", args.input_dir),
+        resolve_cache_path(work_dir / f"train-crops-v{VERSION}.dat", args.input_dir, train_items),
         workers=max(1, args.cache_workers),
     )
     val_crops, val_texts = cache_split(
         val_items,
-        resolve_cache_path(work_dir / f"val-crops-v{VERSION}.dat", args.input_dir),
+        resolve_cache_path(work_dir / f"val-crops-v{VERSION}.dat", args.input_dir, val_items),
         workers=max(1, args.cache_workers),
     )
 

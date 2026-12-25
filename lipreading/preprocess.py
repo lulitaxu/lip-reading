@@ -220,25 +220,29 @@ def _smooth(values, window=5):
     return np.stack([np.convolve(padded[:, column], kernel, mode="valid") for column in range(array.shape[1])], axis=1)
 
 
-def mouth_crop_sequence(frames, max_miss_fraction=0.25):
+def mouth_crop_sequence(frames, max_miss_fraction=0.25, tolerant=False, return_stats=False):
     frames = list(frames)
     if not frames:
         raise ValueError("no frames")
     geometries = [mouth_geometry_or_none(frame) for frame in frames]
     misses = sum(geometry is None for geometry in geometries)
-    if misses == len(frames) and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
+    fixed_crop = os.environ.get("LIP_ALLOW_FIXED_CROP") == "1"
+    if misses == len(frames) and not tolerant and not fixed_crop:
         raise RuntimeError(f"landmarker found no face in any of {len(frames)} frames")
-    if misses > max_miss_fraction * len(frames) and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
+    if misses > max_miss_fraction * len(frames) and not tolerant and not fixed_crop:
         raise RuntimeError(
             f"landmarker missed {misses}/{len(frames)} frames, over the "
             f"{max_miss_fraction:.0%} per-clip limit; inspect this clip instead of training on it"
         )
     good = [geometry for geometry in geometries if geometry is not None]
+    fallback = "none"
+    if misses and good:
+        fallback = "high_miss_previous_reuse" if misses > max_miss_fraction * len(frames) else "previous_reuse"
     if not good:
         height, width = frames[0].shape[:2]
         good = [(width / 2, height * 0.72, width * 0.42 / MOUTH_BOX_SCALE)]
         geometries = good * len(frames)
-        misses = 0
+        fallback = "center"
     median_width = float(np.median([geometry[2] for geometry in good]))
     filled = []
     last = good[0]
@@ -263,4 +267,13 @@ def mouth_crop_sequence(frames, max_miss_fraction=0.25):
         crops.append(last_crop)
     for index in range(first_good):
         crops[index] = crops[first_good]
-    return crops, misses
+    if not return_stats:
+        return crops, misses
+    stats = {
+        "misses": misses,
+        "frames": len(frames),
+        "miss_fraction": misses / len(frames),
+        "fallback": fallback,
+        "strict_pass": misses <= max_miss_fraction * len(frames) and fallback != "center",
+    }
+    return crops, misses, stats

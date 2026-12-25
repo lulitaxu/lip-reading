@@ -18,7 +18,7 @@ Goal: a LipNet-style model built from scratch that reads GRID sentences. Not fre
 - Settings live in `config.yaml`; a run records the commit, seed, config, speaker split, CER, WER, train CER, and both no-video baselines (fixed real sentence and optimized constant searched on the same texts, labelled as a blind upper bound) in one JSON line appended to `runs.jsonl`.
 - Tests run on every push (`.github/workflows/tests.yml`).
 - MediaPipe: Tasks API FaceLandmarker (`mediapipe>=0.10.30`, model auto-downloaded, landmarks 61/291/13/14) is the default path and works on Kaggle Python 3.13; `mp.solutions` FaceMesh remains a fallback for `mediapipe<0.10.30` on Python 3.12 or lower (`LIP_MEDIAPIPE_BACKEND=auto|tasks|solutions`). Missing landmarker raises; there is no silent fixed crop.
-- Isolated missed faces reuse the previous crop and are counted. A clip fails only when misses pass 25% of its frames. A clip with no face at all fails.
+- Isolated missed faces reuse the previous crop and are counted. Strict inference/gate clips fail over 25% misses or no face. The full-GRID cache never dies on one clip: high-miss previous-reuse, counted centre fallback, zero-filled decode failures, all logged in cache quality stats; a circuit breaker stops only if over half of the first 100 new clips fail strict crop, which means systemic breakage.
 - Inference handles no face, two faces, wrong frame rate, and short clips with clear errors, and resamples video to 25 fps. Until that lands, the demo states it only reads GRID-style sentences, one face, good light.
 - Every score claim needs the split, the sample size, and the blind baseline beside it. No claim from a first-200-sorted validation set.
 

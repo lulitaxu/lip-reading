@@ -88,9 +88,11 @@ def test_crop_cache_resume_and_stale_refusal(tmp_path, monkeypatch):
     items = [(1, f"s1/clip{i}.mpg", "bin blue at a zero now") for i in range(4)]
     calls = []
 
-    def fake_load(path, return_misses=False):
+    def fake_load(path, return_misses=False, tolerant=False, return_stats=False):
         calls.append(path)
         stacked = np.full((75, 50, 100), len(calls), dtype=np.uint8)
+        if return_stats:
+            return stacked, 1, {"misses": 1, "frames": 75, "fallback": "previous_reuse", "strict_pass": True}
         return (stacked, 1) if return_misses else stacked
 
     monkeypatch.setattr(module, "load_crops", fake_load)
@@ -116,3 +118,83 @@ def test_crop_cache_resume_and_stale_refusal(tmp_path, monkeypatch):
         assert "stale crop cache" in str(error)
     else:
         raise AssertionError("stale cache must refuse")
+
+
+def test_cache_keeps_bad_clips_and_logs_quality(tmp_path, monkeypatch):
+    import json
+
+    import numpy as np
+
+    items = [(1, f"s1/clip{i}.mpg", "bin blue at a zero now") for i in range(4)]
+
+    def fake_load(path, return_misses=False, tolerant=False, return_stats=False):
+        assert tolerant and return_stats
+        if path.endswith("clip1.mpg"):
+            stats = {"misses": 28, "frames": 75, "fallback": "high_miss_previous_reuse", "strict_pass": False}
+            return np.full((75, 50, 100), 7, dtype=np.uint8), 28, stats
+        if path.endswith("clip2.mpg"):
+            raise RuntimeError("decode exploded")
+        stats = {"misses": 0, "frames": 75, "fallback": "none", "strict_pass": True}
+        return np.full((75, 50, 100), 3, dtype=np.uint8), 0, stats
+
+    monkeypatch.setattr(module, "load_crops", fake_load)
+    cache = tmp_path / "train-crops-v5.dat"
+    crops, texts = module.cache_split(items, cache, workers=1)
+    assert crops.shape == (4, 75, 50, 100) and len(texts) == 4
+    assert int(crops[1, 0, 0, 0]) == 7 and int(crops[2].sum()) == 0
+    meta = json.loads(cache.with_suffix(".json").read_text())
+    assert meta["complete"] and meta["done"] == 4
+    assert meta["quality"]["strict_pass_clips"] == 2
+    assert meta["quality"]["high_miss_clips"] == 1
+    assert meta["quality"]["failed_clips"] == 1
+    assert [entry["clip"] for entry in meta["quality"]["bad_clips"]] == ["clip1", "clip2"]
+    assert "decode exploded" in meta["quality"]["bad_clips"][1]["error"]
+
+
+def test_resolve_cache_picks_matching_partial_with_most_done(tmp_path):
+    import json
+
+    import numpy as np
+
+    items = [(1, f"s1/clip{i}.mpg", "bin blue at a zero now") for i in range(4)]
+    fingerprint, _ = module.cache_fingerprint(items)
+    for name, done, fp in [("a", 2, fingerprint), ("b", 3, fingerprint), ("c", 4, "stale")]:
+        folder = tmp_path / "input" / name
+        folder.mkdir(parents=True)
+        np.zeros((4, 75, 50, 100), dtype=np.uint8).tofile(folder / "train-crops-v5.dat")
+        (folder / "train-crops-v5.json").write_text(json.dumps(
+            {"fingerprint": fp, "done": done, "complete": done == 4, "total_misses": 0}
+        ))
+    work = tmp_path / "work" / "train-crops-v5.dat"
+    resolved = module.resolve_cache_path(work, tmp_path / "input", items)
+    assert resolved == work
+    assert json.loads(work.with_suffix(".json").read_text())["done"] == 3
+
+
+def test_old_partial_cache_without_quality_resumes(tmp_path, monkeypatch):
+    import json
+
+    import numpy as np
+
+    items = [(1, f"s1/clip{i}.mpg", "bin blue at a zero now") for i in range(4)]
+    fingerprint, payload = module.cache_fingerprint(items)
+    cache = tmp_path / "train-crops-v5.dat"
+    np.zeros((4, 75, 50, 100), dtype=np.uint8).tofile(cache)
+    cache.with_suffix(".json").write_text(json.dumps({
+        **payload, "fingerprint": fingerprint, "texts": [item[2] for item in items],
+        "speakers": [1] * 4, "done": 2, "complete": False, "total_misses": 5,
+    }))
+    calls = []
+
+    def fake_load(path, return_misses=False, tolerant=False, return_stats=False):
+        calls.append(path)
+        stats = {"misses": 28, "frames": 75, "fallback": "high_miss_previous_reuse", "strict_pass": False}
+        return np.ones((75, 50, 100), dtype=np.uint8), 28, stats
+
+    monkeypatch.setattr(module, "load_crops", fake_load)
+    module.cache_split(items, cache, workers=1)
+    assert calls == ["s1/clip2.mpg", "s1/clip3.mpg"]
+    meta = json.loads(cache.with_suffix(".json").read_text())
+    assert meta["quality"]["strict_pass_clips"] == 2
+    assert meta["quality"]["high_miss_clips"] == 2
+    assert meta["quality"]["stats_from_index"] == 2

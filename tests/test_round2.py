@@ -30,6 +30,29 @@ def test_many_missed_faces_fail_clip(monkeypatch):
         raise AssertionError("clip with 90% missed faces must fail")
 
 
+def test_tolerant_high_miss_reuses_previous_and_reports_stats(monkeypatch):
+    centers = iter([(100, 70, 40)] * 47 + [None] * 28)
+    monkeypatch.setattr(preprocess, "mouth_geometry_or_none", lambda item: next(centers))
+    monkeypatch.delenv("LIP_ALLOW_FIXED_CROP", raising=False)
+    crops, misses, stats = preprocess.mouth_crop_sequence(
+        [frame(i) for i in range(75)], tolerant=True, return_stats=True
+    )
+    assert misses == 28 and len(crops) == 75
+    assert stats["fallback"] == "high_miss_previous_reuse"
+    assert stats["strict_pass"] is False
+    assert crops[-1] is crops[46]
+
+
+def test_tolerant_no_face_uses_counted_center_crop(monkeypatch):
+    monkeypatch.setattr(preprocess, "mouth_geometry_or_none", lambda item: None)
+    monkeypatch.delenv("LIP_ALLOW_FIXED_CROP", raising=False)
+    crops, misses, stats = preprocess.mouth_crop_sequence(
+        [frame(i) for i in range(75)], tolerant=True, return_stats=True
+    )
+    assert misses == 75 and len(crops) == 75
+    assert stats["fallback"] == "center" and stats["strict_pass"] is False
+
+
 def test_leading_misses_backfill(monkeypatch):
     centers = iter([None] + [(100, 70, 40)] * 7)
     monkeypatch.setattr(preprocess, "mouth_geometry_or_none", lambda item: next(centers))
