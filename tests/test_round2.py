@@ -50,3 +50,52 @@ def test_mouth_box_scales_to_mouth_width():
     x1, y1, x2, y2 = preprocess.mouth_box((576, 720, 3), 360, 400, 100)
     assert (x2 - x1, y2 - y1) == (220, 110)
     assert (x1 + x2) / 2 == 360 and (y1 + y2) / 2 == 400
+
+
+def test_geometry_from_landmarks_tasks_shape():
+    class Point:
+        def __init__(self, x, y):
+            self.x, self.y = x, y
+
+    landmarks = [Point(0.5, 0.5)] * 468
+    landmarks[61] = Point(0.4, 0.7)
+    landmarks[291] = Point(0.6, 0.7)
+    landmarks[13] = Point(0.5, 0.68)
+    landmarks[14] = Point(0.5, 0.72)
+    center_x, center_y, mouth_width = preprocess.geometry_from_landmarks(landmarks, 720, 576)
+    assert center_x == 360 and abs(center_y - 0.7 * 576) < 1e-6
+    assert abs(mouth_width - 0.2 * 720) < 1e-6
+
+
+def test_tasks_backend_geometry(monkeypatch):
+    class Point:
+        def __init__(self, x, y):
+            self.x, self.y = x, y
+
+    landmarks = [Point(0.5, 0.5)] * 468
+    landmarks[61] = Point(0.4, 0.7)
+    landmarks[291] = Point(0.6, 0.7)
+    landmarks[13] = Point(0.5, 0.68)
+    landmarks[14] = Point(0.5, 0.72)
+
+    class Result:
+        face_landmarks = [landmarks]
+
+    class Detector:
+        def detect(self, image):
+            assert image.data.shape == (100, 200, 3)
+            return Result()
+
+    class FakeImage:
+        def __init__(self, image_format, data):
+            self.data = data
+
+    class FakeMp:
+        Image = FakeImage
+
+        class ImageFormat:
+            SRGB = "srgb"
+
+    monkeypatch.setattr(preprocess, "_detector", lambda: ("tasks", Detector(), FakeMp))
+    geometry = preprocess.mouth_geometry_or_none(frame(0))
+    assert geometry[0] == 100 and abs(geometry[2] - 40) < 1e-6

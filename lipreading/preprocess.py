@@ -1,7 +1,14 @@
 import os
 import sys
+from pathlib import Path
 
 import numpy as np
+
+CROP_VERSION = 2
+FACE_LANDMARKER_URL = (
+    "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
+    "face_landmarker/float16/1/face_landmarker.task"
+)
 
 MOUTH_WIDTH = 100
 MOUTH_HEIGHT = 50
@@ -61,51 +68,120 @@ def normalize_frames(frames, max_frames=MAX_FRAMES):
     return batch[None, None, :, :, :]
 
 
-_FACE_MESH = None
-_FACE_MESH_TRIED = False
+_DETECTOR = None
+_DETECTOR_TRIED = False
 
 
-def _face_mesh():
-    global _FACE_MESH, _FACE_MESH_TRIED
-    if not _FACE_MESH_TRIED:
-        _FACE_MESH_TRIED = True
-        try:
-            import mediapipe as mp
+def face_landmarker_model_path():
+    configured = os.environ.get("LIP_FACE_LANDMARKER_MODEL")
+    if configured:
+        return Path(configured)
+    return Path.home() / ".cache" / "lip-reading" / "face_landmarker.task"
 
-            if not hasattr(mp, "solutions"):
-                raise RuntimeError(
-                    f"mediapipe {getattr(mp, '__version__', '?')} has no mp.solutions "
-                    f"on Python {sys.version.split()[0]}; pin mediapipe<0.10.30 on "
-                    "Python 3.12 or lower, or move to the Tasks API on Python 3.13+"
-                )
-            _FACE_MESH = mp.solutions.face_mesh.FaceMesh(
-                static_image_mode=True, max_num_faces=1
+
+def ensure_face_landmarker_model():
+    path = face_landmarker_model_path()
+    if path.exists() and path.stat().st_size > 1_000_000:
+        return path
+    if os.environ.get("LIP_FACE_LANDMARKER_MODEL"):
+        raise RuntimeError(f"LIP_FACE_LANDMARKER_MODEL does not exist or is too small: {path}")
+    import subprocess
+    import urllib.request
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(".task.partial")
+    print("downloading MediaPipe FaceLandmarker model to", path, flush=True)
+    for attempt in range(1, 6):
+        result = subprocess.run(
+            ["wget", "-c", "--tries=20", "--timeout=30", "-q", FACE_LANDMARKER_URL, "-O", str(partial)]
+        )
+        if result.returncode == 0 and partial.exists() and partial.stat().st_size > 1_000_000:
+            break
+        print("model download retry", attempt, "wget exit", result.returncode, flush=True)
+    else:
+        urllib.request.urlretrieve(FACE_LANDMARKER_URL, partial)
+    if partial.stat().st_size <= 1_000_000:
+        partial.unlink(missing_ok=True)
+        raise RuntimeError("FaceLandmarker model download was unexpectedly small")
+    partial.replace(path)
+    return path
+
+
+def _make_detector():
+    backend = os.environ.get("LIP_MEDIAPIPE_BACKEND", "auto").lower()
+    if backend not in ("auto", "solutions", "tasks"):
+        raise RuntimeError(f"LIP_MEDIAPIPE_BACKEND must be auto, solutions or tasks, got {backend!r}")
+    import mediapipe as mp
+
+    if backend == "solutions" or (backend == "auto" and hasattr(mp, "solutions")):
+        if not hasattr(mp, "solutions"):
+            raise RuntimeError(
+                f"mediapipe {getattr(mp, '__version__', '?')} has no mp.solutions "
+                f"on Python {sys.version.split()[0]}; use LIP_MEDIAPIPE_BACKEND=tasks"
             )
+        mesh = mp.solutions.face_mesh.FaceMesh(static_image_mode=True, max_num_faces=1)
+        return "solutions", mesh, mp
+    from mediapipe.tasks import python as tasks_python
+    from mediapipe.tasks.python import vision
+
+    options = vision.FaceLandmarkerOptions(
+        base_options=tasks_python.BaseOptions(model_asset_path=str(ensure_face_landmarker_model())),
+        running_mode=vision.RunningMode.IMAGE,
+        num_faces=1,
+        min_face_detection_confidence=0.5,
+        min_face_presence_confidence=0.5,
+    )
+    return "tasks", vision.FaceLandmarker.create_from_options(options), mp
+
+
+def _detector():
+    global _DETECTOR, _DETECTOR_TRIED
+    if not _DETECTOR_TRIED:
+        _DETECTOR_TRIED = True
+        try:
+            _DETECTOR = _make_detector()
         except Exception as error:
             if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
                 raise RuntimeError(
-                    f"FaceMesh unavailable on Python {sys.version.split()[0]}, refusing silent fixed crop. "
-                    "mediapipe<0.10.30 needs Python 3.12 or lower; on Python 3.13+ "
-                    "use the Tasks API instead. Set LIP_ALLOW_FIXED_CROP=1 only to opt in."
+                    f"MediaPipe landmarker unavailable on Python {sys.version.split()[0]}, "
+                    "refusing silent fixed crop. Install mediapipe>=0.10.30 for the Tasks API "
+                    "(Python 3.13+ included) or mediapipe<0.10.30 for solutions on Python 3.12 "
+                    "or lower. Set LIP_ALLOW_FIXED_CROP=1 only to opt in."
                 ) from error
-            _FACE_MESH = None
-    return _FACE_MESH
+            _DETECTOR = (None, None, None)
+    return _DETECTOR
 
 
-def mouth_geometry_or_none(frame):
-    face_mesh = _face_mesh()
-    height, width = frame.shape[:2]
-    if face_mesh is None:
-        return width / 2, height * 0.72, width * 0.42 / MOUTH_BOX_SCALE
-    result = face_mesh.process(np.ascontiguousarray(frame[:, :, ::-1]))
-    if not result.multi_face_landmarks:
-        return None
-    landmarks = result.multi_face_landmarks[0].landmark
+def detector_backend():
+    return _detector()[0]
+
+
+def geometry_from_landmarks(landmarks, width, height):
     mouth = [landmarks[index] for index in (61, 291, 13, 14)]
     center_x = sum(point.x for point in mouth) / len(mouth) * width
     center_y = sum(point.y for point in mouth) / len(mouth) * height
     mouth_width = abs(landmarks[291].x - landmarks[61].x) * width
     return center_x, center_y, max(mouth_width, 8.0)
+
+
+def mouth_geometry_or_none(frame):
+    backend, detector, mp = _detector()
+    height, width = frame.shape[:2]
+    if backend is None:
+        return width / 2, height * 0.72, width * 0.42 / MOUTH_BOX_SCALE
+    rgb = np.ascontiguousarray(frame[:, :, ::-1], dtype=np.uint8)
+    if backend == "solutions":
+        result = detector.process(rgb)
+        if not result.multi_face_landmarks:
+            return None
+        landmarks = result.multi_face_landmarks[0].landmark
+    else:
+        image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        result = detector.detect(image)
+        if not result.face_landmarks:
+            return None
+        landmarks = result.face_landmarks[0]
+    return geometry_from_landmarks(landmarks, width, height)
 
 
 def mouth_center_or_none(frame):
@@ -117,7 +193,7 @@ def mouth_center(frame):
     center = mouth_center_or_none(frame)
     if center is None:
         if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
-            raise RuntimeError("FaceMesh found no face; refusing silent fixed crop")
+            raise RuntimeError("landmarker found no face; refusing silent fixed crop")
         height, width = frame.shape[:2]
         return width / 2, height * 0.72
     return center
@@ -127,7 +203,7 @@ def mouth_crop(frame):
     geometry = mouth_geometry_or_none(frame)
     if geometry is None:
         if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
-            raise RuntimeError("FaceMesh found no face; refusing silent fixed crop")
+            raise RuntimeError("landmarker found no face; refusing silent fixed crop")
         height, width = frame.shape[:2]
         geometry = width / 2, height * 0.72, width * 0.42 / MOUTH_BOX_SCALE
     x1, y1, x2, y2 = mouth_box(frame.shape, *geometry)
@@ -151,10 +227,10 @@ def mouth_crop_sequence(frames, max_miss_fraction=0.25):
     geometries = [mouth_geometry_or_none(frame) for frame in frames]
     misses = sum(geometry is None for geometry in geometries)
     if misses == len(frames) and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
-        raise RuntimeError(f"FaceMesh found no face in any of {len(frames)} frames")
+        raise RuntimeError(f"landmarker found no face in any of {len(frames)} frames")
     if misses > max_miss_fraction * len(frames) and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
         raise RuntimeError(
-            f"FaceMesh missed {misses}/{len(frames)} frames, over the "
+            f"landmarker missed {misses}/{len(frames)} frames, over the "
             f"{max_miss_fraction:.0%} per-clip limit; inspect this clip instead of training on it"
         )
     good = [geometry for geometry in geometries if geometry is not None]

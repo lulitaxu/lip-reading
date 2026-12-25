@@ -64,3 +64,55 @@ def test_augment_shape_and_no_wrap():
     for seed in range(30):
         out = module.augment(frames.copy(), np.random.default_rng(seed))
         assert out.shape == (75, 50, 100)
+
+
+def test_val_selection_deterministic_regardless_of_input_order():
+    samples = [(10, f"clip{i:03d}.mpg", "bin blue at a zero now") for i in range(300)]
+    forward = module.select_val_items(samples, 50)
+    backward = module.select_val_items(list(reversed(samples)), 50)
+    assert forward == backward
+    assert len({item[1] for item in forward}) == 50
+
+
+def test_no_warm_start_option():
+    source = (ROOT / "scripts/train_grid_v4.py").read_text()
+    assert "--warm-start" not in source
+    assert module.VERSION == 5
+
+
+def test_crop_cache_resume_and_stale_refusal(tmp_path, monkeypatch):
+    import json
+
+    import numpy as np
+
+    items = [(1, f"s1/clip{i}.mpg", "bin blue at a zero now") for i in range(4)]
+    calls = []
+
+    def fake_load(path, return_misses=False):
+        calls.append(path)
+        stacked = np.full((75, 50, 100), len(calls), dtype=np.uint8)
+        return (stacked, 1) if return_misses else stacked
+
+    monkeypatch.setattr(module, "load_crops", fake_load)
+    cache = tmp_path / "train-crops-v5.dat"
+    crops, texts = module.cache_split(items, cache, workers=1)
+    assert crops.shape == (4, 75, 50, 100) and len(texts) == 4 and len(calls) == 4
+    meta = json.loads(cache.with_suffix(".json").read_text())
+    assert meta["complete"] and meta["done"] == 4 and meta["total_misses"] == 4
+    # complete cache is a hit: no re-crop
+    module.cache_split(items, cache, workers=1)
+    assert len(calls) == 4
+    # partial cache resumes from done, not from zero
+    meta["complete"] = False
+    meta["done"] = 2
+    cache.with_suffix(".json").write_text(json.dumps(meta))
+    module.cache_split(items, cache, workers=1)
+    assert calls[-2:] == ["s1/clip2.mpg", "s1/clip3.mpg"]
+    # stale fingerprint refuses
+    changed = [(1, "s1/other.mpg", "set red at b one now")] + items[1:]
+    try:
+        module.cache_split(changed, cache, workers=1)
+    except SystemExit as error:
+        assert "stale crop cache" in str(error)
+    else:
+        raise AssertionError("stale cache must refuse")

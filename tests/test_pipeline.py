@@ -33,12 +33,14 @@ def test_crop_box_stays_inside():
 def test_face_mesh_missing_raises(monkeypatch):
     import lipreading.preprocess as preprocess
     monkeypatch.delenv("LIP_ALLOW_FIXED_CROP", raising=False)
-    monkeypatch.setattr(preprocess, "_FACE_MESH_TRIED", False)
-    monkeypatch.setattr(preprocess, "_FACE_MESH", None)
+    monkeypatch.setattr(preprocess, "_DETECTOR_TRIED", False)
+    monkeypatch.setattr(preprocess, "_DETECTOR", None)
+    monkeypatch.setattr(preprocess, "_make_detector", lambda: (_ for _ in ()).throw(RuntimeError("no mediapipe")))
     try:
         preprocess.mouth_center(np.zeros((100, 200, 3), dtype=np.uint8))
     except RuntimeError as error:
-        assert "fixed crop" in str(error) or "FaceMesh" in str(error)
+        assert "fixed crop" in str(error)
     else:
         raise AssertionError("missing FaceMesh must raise, not silently fall back")
-    preprocess._FACE_MESH_TRIED = False
+    preprocess._DETECTOR_TRIED = False
+    preprocess._DETECTOR = None

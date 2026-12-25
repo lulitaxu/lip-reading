@@ -7,8 +7,9 @@ data:
   val_sampling: seeded_random
   final_test_speakers: [1, 2, 20, 22]
 preprocess:
-  mediapipe: "<0.10.30"
-  python: "<=3.12"
+  mediapipe: ">=0.10.30 (Tasks API, Python 3.13+ ok; solutions fallback <0.10.30 on <=3.12)"
+  crop_version: 2
+  cache: resumable_memmap_fingerprint_checked
   max_face_miss_fraction: 0.25
   frames: 75
   crop_width: 100
@@ -17,12 +18,16 @@ model:
   cnn_dropout: 0.2
   gru_dropout: 0.3
 overfit_gate:
+  status: passed_2026-12-25_cer_0.0149_step_300_kaggle_tasks_api
   clips: 32
   steps: 2000
   dropout: 0.0
   pass_cer_below: 0.05
 training:
+  version: 5
+  notebook: notebooks/train_grid_kaggle_v5.ipynb
   epochs: 30
+  resume: auto_own_v5_last_checkpoint_only
   batch_size: 8
   lr: 0.0003
   warmup_epochs: 2

@@ -5,8 +5,11 @@ import json
 import math
 import os
 import random
+import hashlib
 import re
+import shutil
 import subprocess
+import time
 import sys
 import zipfile
 from pathlib import Path
@@ -24,6 +27,8 @@ ZENODO = "https://zenodo.org/records/3625687/files"
 # every alignment folder stem set: each video set matches exactly one folder.
 ALIGN_TO_SPEAKER = {5: 6, 6: 5, 10: 11, 11: 12, 12: 13, 13: 10, 14: 15, 15: 14, 18: 19, 19: 18, 21: 20}
 EXPECTED_CLIPS = 1000
+VERSION = 5
+SEED = 7
 
 
 def archive_ok(path, name):
@@ -136,8 +141,11 @@ def validate_samples(samples, expected=EXPECTED_CLIPS):
     return counts
 
 
-def select_val_items(samples, count=200, seed=7):
-    items = [item for item in samples if item[0] == VAL_SPEAKER]
+def select_val_items(samples, count=200, seed=SEED):
+    items = sorted(
+        (item for item in samples if item[0] == VAL_SPEAKER),
+        key=lambda item: Path(item[1]).stem,
+    )
     random.Random(seed).shuffle(items)
     return items[:count]
 
@@ -175,25 +183,155 @@ def load_crops(video_path, return_misses=False):
     return (stacked, misses) if return_misses else stacked
 
 
-def cache_split(items, cache_path):
+def cache_fingerprint(items):
+    from lipreading.preprocess import CROP_VERSION
+
+    payload = {
+        "crop_version": CROP_VERSION,
+        "shape": [len(items), 75, 50, 100],
+        "items": [[item[0], Path(item[1]).stem, item[2]] for item in items],
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest(), payload
+
+
+def _cache_worker(item):
+    return load_crops(item[1], return_misses=True)
+
+
+def _write_cache_meta(meta_path, meta):
+    partial = meta_path.with_suffix(".json.partial")
+    partial.write_text(json.dumps(meta))
+    partial.replace(meta_path)
+
+
+def cache_split(items, cache_path, workers=1):
+    cache_path = Path(cache_path)
     meta_path = cache_path.with_suffix(".json")
-    if cache_path.exists() and meta_path.exists():
+    fingerprint, payload = cache_fingerprint(items)
+    shape = (len(items), 75, 50, 100)
+    expected_bytes = int(np.prod(shape))
+    meta = None
+    if meta_path.exists():
         meta = json.loads(meta_path.read_text())
-        if meta["texts"] == [item[2] for item in items]:
-            return np.memmap(cache_path, dtype=np.uint8, mode="r", shape=(len(items), 75, 50, 100)), meta["texts"]
-    crops = np.memmap(cache_path, dtype=np.uint8, mode="w+", shape=(len(items), 75, 50, 100))
-    total_misses = 0
-    for index, item in enumerate(items):
-        crops[index], misses = load_crops(item[1], return_misses=True)
-        total_misses += misses
-        if (index + 1) % 500 == 0:
-            crops.flush()
-            print("cached", index + 1, "/", len(items), flush=True)
+        if meta.get("fingerprint") != fingerprint:
+            raise SystemExit(
+                f"stale crop cache {cache_path}: fingerprint mismatch (crop version, "
+                "speakers, clips or texts changed). Delete or rename the .dat and .json "
+                "instead of training on stale crops."
+            )
+        if meta.get("complete") and cache_path.exists() and cache_path.stat().st_size == expected_bytes:
+            print("crop cache hit", cache_path, len(items), "clips, face-miss frames", meta.get("total_misses"), flush=True)
+            return np.memmap(cache_path, dtype=np.uint8, mode="r", shape=shape), [item[2] for item in items]
+    done = int(meta.get("done", 0)) if meta else 0
+    total_misses = int(meta.get("total_misses", 0)) if meta else 0
+    if done and (not cache_path.exists() or cache_path.stat().st_size != expected_bytes):
+        print("partial crop cache file missing or wrong size, restarting cache", cache_path, flush=True)
+        done, total_misses = 0, 0
+    if done >= len(items):
+        done = len(items)
+    meta = {
+        **payload,
+        "fingerprint": fingerprint,
+        "texts": [item[2] for item in items],
+        "speakers": [item[0] for item in items],
+        "done": done,
+        "complete": done == len(items),
+        "total_misses": total_misses,
+        "backend": os.environ.get("LIP_MEDIAPIPE_BACKEND", "auto"),
+    }
+    if done == len(items) and cache_path.exists():
+        _write_cache_meta(meta_path, meta)
+        return np.memmap(cache_path, dtype=np.uint8, mode="r", shape=shape), meta["texts"]
+    if workers > 1:
+        try:
+            import mediapipe as mp
+
+            if not hasattr(mp, "solutions"):
+                from lipreading.preprocess import ensure_face_landmarker_model
+
+                ensure_face_landmarker_model()
+        except ImportError:
+            pass
+    mode = "r+" if done else "w+"
+    crops = np.memmap(cache_path, dtype=np.uint8, mode=mode, shape=shape)
+    if done:
+        print("resuming crop cache", cache_path, "at", done, "/", len(items), flush=True)
+    started = time.time()
+    remaining = items[done:]
+    try:
+        if workers > 1:
+            import multiprocessing
+
+            with multiprocessing.Pool(workers) as pool:
+                results = pool.imap(_cache_worker, remaining, chunksize=8)
+                for stacked, misses in results:
+                    crops[done] = stacked
+                    done += 1
+                    total_misses += misses
+                    if done % 100 == 0:
+                        crops.flush()
+                        meta.update(done=done, total_misses=total_misses)
+                        _write_cache_meta(meta_path, meta)
+                    if done % 500 == 0 or done == len(items):
+                        rate = (done - (len(items) - len(remaining))) / max(1.0, time.time() - started)
+                        print("cached", done, "/", len(items), f"{rate:.1f} clips/s", flush=True)
+        else:
+            for item in remaining:
+                crops[done], misses = load_crops(item[1], return_misses=True)
+                done += 1
+                total_misses += misses
+                if done % 100 == 0:
+                    crops.flush()
+                    meta.update(done=done, total_misses=total_misses)
+                    _write_cache_meta(meta_path, meta)
+                if done % 500 == 0 or done == len(items):
+                    print("cached", done, "/", len(items), flush=True)
+    except BaseException:
+        crops.flush()
+        meta.update(done=done, total_misses=total_misses, complete=False)
+        _write_cache_meta(meta_path, meta)
+        print("crop cache progress saved at", done, "/", len(items), "rerun to resume", flush=True)
+        raise
     crops.flush()
+    meta.update(done=done, total_misses=total_misses, complete=True)
+    _write_cache_meta(meta_path, meta)
     print("face-miss frames reused from previous crop", total_misses, "of", len(items) * 75, flush=True)
-    texts = [item[2] for item in items]
-    meta_path.write_text(json.dumps({"texts": texts, "speakers": [item[0] for item in items]}))
-    return crops, texts
+    del crops
+    return np.memmap(cache_path, dtype=np.uint8, mode="r", shape=shape), meta["texts"]
+
+
+def resolve_cache_path(work_path, input_dir):
+    work_path = Path(work_path)
+    if work_path.exists() or not input_dir:
+        return work_path
+    candidates = sorted(Path(input_dir).glob(f"**/{work_path.name}")) if Path(input_dir).exists() else []
+    for candidate in candidates:
+        meta_path = candidate.with_suffix(".json")
+        if meta_path.exists():
+            try:
+                if json.loads(meta_path.read_text()).get("complete"):
+                    print("using complete crop cache from input", candidate, flush=True)
+                    return candidate
+            except (OSError, ValueError):
+                continue
+        print("copying partial crop cache from input to resume", candidate, flush=True)
+        shutil.copy2(candidate, work_path)
+        if meta_path.exists():
+            shutil.copy2(meta_path, work_path.with_suffix(".json"))
+        return work_path
+    return work_path
+
+
+def restore_checkpoint_from_input(work_dir, input_dir):
+    destination = Path(work_dir) / "checkpoints" / f"lipnet-grid-v{VERSION}-last.pt"
+    if destination.exists() or not input_dir or not Path(input_dir).exists():
+        return destination
+    candidates = sorted(Path(input_dir).glob(f"**/{destination.name}"))
+    if candidates:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(candidates[0], destination)
+        print("restored resume checkpoint from input", candidates[0], flush=True)
+    return destination
 
 
 def augment(frames, rng):
@@ -241,7 +379,13 @@ def main():
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--warmup-epochs", type=int, default=2)
-    parser.add_argument("--warm-start", default="")
+    parser.add_argument("--resume", default="auto",
+                        help="auto resumes this run's own v5 last checkpoint if present; "
+                             "'none' forces fresh; or a path to a v5 last checkpoint. "
+                             "There is no warm start from v1-v3.")
+    parser.add_argument("--cache-workers", type=int, default=4)
+    parser.add_argument("--input-dir", default="/kaggle/input",
+                        help="previous Kaggle notebook output attached as input, for cache/checkpoint resume")
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--preflight-only", action="store_true")
     args = parser.parse_args()
@@ -261,9 +405,9 @@ def main():
     if not torch.cuda.is_available():
         raise SystemExit("enable a Kaggle GPU accelerator first")
     device = "cuda"
-    random.seed(7)
-    np.random.seed(7)
-    torch.manual_seed(7)
+    random.seed(SEED)
+    np.random.seed(SEED)
+    torch.manual_seed(SEED)
     data_dir = Path(args.data_dir)
     work_dir = Path(args.work_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -276,17 +420,29 @@ def main():
 
     samples = collect_samples(data_dir)
     validate_samples(samples)
-    train_items = [item for item in samples if item[0] in TRAIN_SPEAKERS]
-    val_items = select_val_items(samples, 200, seed=7)
+    train_items = sorted(
+        (item for item in samples if item[0] in TRAIN_SPEAKERS),
+        key=lambda item: (item[0], Path(item[1]).stem),
+    )
+    val_items = select_val_items(samples, 200, seed=SEED)
     print("train", len(train_items), "speakers", sorted({item[0] for item in train_items}))
     print("val", len(val_items), "held-out speaker", VAL_SPEAKER, "seeded random, not first-sorted")
     print("val command counts", {word: sum(1 for item in val_items if item[2].split()[0] == word) for word in ("bin", "lay", "place", "set")})
-    for name, (guess, score) in baseline_cers([item[2] for item in val_items]).items():
+    baselines = baseline_cers([item[2] for item in val_items])
+    for name, (guess, score) in baselines.items():
         print("no-video baseline", name, round(score, 4), repr(guess))
     if len(train_items) != 19000 or len(val_items) != 200:
         raise SystemExit("early guard: expected 19000 train clips and 200 val clips")
-    train_crops, train_texts = cache_split(train_items, work_dir / "train-crops-v4.dat")
-    val_crops, val_texts = cache_split(val_items, work_dir / "val-crops-v4.dat")
+    train_crops, train_texts = cache_split(
+        train_items,
+        resolve_cache_path(work_dir / f"train-crops-v{VERSION}.dat", args.input_dir),
+        workers=max(1, args.cache_workers),
+    )
+    val_crops, val_texts = cache_split(
+        val_items,
+        resolve_cache_path(work_dir / f"val-crops-v{VERSION}.dat", args.input_dir),
+        workers=max(1, args.cache_workers),
+    )
 
     class GridDataset(Dataset):
         def __init__(self, crops, texts, training):
@@ -318,13 +474,10 @@ def main():
         collate_fn=collate,
         num_workers=2,
         pin_memory=True,
+        persistent_workers=True,
     )
     model = build_model().to(device)
-    if args.warm_start:
-        print("WARNING warm-starting from a v1-v3 checkpoint that never beat the no-video baseline; fresh start is the default")
-        state = torch.load(args.warm_start, map_location=device, weights_only=True)
-        model.load_state_dict(state.get("model", state))
-        print("warm-started from", args.warm_start)
+    print("fresh model built; no warm start from v1-v3", flush=True)
     ema = copy.deepcopy(model).eval()
     for parameter in ema.parameters():
         parameter.requires_grad_(False)
@@ -342,8 +495,10 @@ def main():
     criterion = nn.CTCLoss(blank=0, zero_infinity=True)
     scaler = torch.amp.GradScaler("cuda")
 
-    def evaluate(network, label):
-        loader = DataLoader(GridDataset(val_crops, val_texts, False), batch_size=16, shuffle=False, collate_fn=collate)
+    def evaluate(network, label, crops=None, texts=None):
+        crops = val_crops if crops is None else crops
+        texts = val_texts if texts is None else texts
+        loader = DataLoader(GridDataset(crops, texts, False), batch_size=16, shuffle=False, collate_fn=collate)
         predictions = []
         network.eval()
         with torch.no_grad():
@@ -351,17 +506,75 @@ def main():
                 with torch.amp.autocast("cuda"):
                     logits = network(videos.to(device, non_blocking=True)).float().cpu().numpy()
                 predictions.extend(greedy_decode(item) for item in logits)
-        chars = sum(len(text) for text in val_texts)
-        cer = sum(edit_distance(truth, pred) for truth, pred in zip(val_texts, predictions)) / chars
-        print(label, "val CER", round(cer, 4), flush=True)
-        for truth, pred in list(zip(val_texts, predictions))[:5]:
+        chars = sum(len(text) for text in texts)
+        cer = sum(edit_distance(truth, pred) for truth, pred in zip(texts, predictions)) / chars
+        words = sum(len(text.split()) for text in texts)
+        wer = sum(edit_distance(truth.split(), pred.split()) for truth, pred in zip(texts, predictions)) / words
+        print(label, "CER", round(cer, 4), "WER", round(wer, 4), flush=True)
+        for truth, pred in list(zip(texts, predictions))[:5]:
             print("true:", truth)
             print("pred:", pred)
-        return cer
+        return cer, wer
 
-    best_cer = evaluate(model, "baseline")
+    run_config = {
+        "version": VERSION,
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "lr": args.lr,
+        "warmup_epochs": args.warmup_epochs,
+        "seed": SEED,
+        "train_speakers": TRAIN_SPEAKERS,
+        "val_speaker": VAL_SPEAKER,
+        "val_clips": len(val_items),
+        "fresh_start": True,
+    }
+    try:
+        commit = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True, timeout=10
+        ).strip()
+    except Exception:
+        commit = "unknown"
+    last_path = restore_checkpoint_from_input(work_dir, args.input_dir)
+    best_path = work_dir / "checkpoints" / f"lipnet-grid-v{VERSION}-best.pt"
+    resume_path = None
+    if args.resume == "auto":
+        resume_path = last_path if last_path.exists() else None
+    elif args.resume.lower() not in ("", "none"):
+        resume_path = Path(args.resume)
+    start_epoch = 0
     step = 0
-    for epoch in range(args.epochs):
+    best_cer = None
+    if resume_path is not None:
+        if not Path(resume_path).exists():
+            raise SystemExit(f"resume checkpoint not found: {resume_path}")
+        saved = torch.load(resume_path, map_location=device, weights_only=False)
+        if saved.get("version") != VERSION or saved.get("config") != run_config:
+            raise SystemExit(
+                "resume checkpoint config mismatch; refusing to resume a different run. "
+                f"saved={saved.get('config')} current={run_config}"
+            )
+        model.load_state_dict(saved["model"])
+        ema.load_state_dict(saved["ema"])
+        optimizer.load_state_dict(saved["optimizer"])
+        scheduler.load_state_dict(saved["scheduler"])
+        scaler.load_state_dict(saved["scaler"])
+        start_epoch = int(saved["epoch"]) + 1
+        step = int(saved.get("step", 0))
+        best_cer = float(saved["best_cer"])
+        if saved.get("rng"):
+            random.setstate(saved["rng"]["random"])
+            np.random.set_state(saved["rng"]["numpy"])
+            torch.set_rng_state(saved["rng"]["torch"].cpu())
+            if torch.cuda.is_available() and saved["rng"].get("cuda") is not None:
+                torch.cuda.set_rng_state_all(saved["rng"]["cuda"])
+        print("resumed own v5 run at epoch", start_epoch, "best val CER", round(best_cer, 4), flush=True)
+        if start_epoch >= args.epochs:
+            print("run already complete; best val CER", round(best_cer, 4), "speaker", VAL_SPEAKER)
+            return
+    else:
+        best_cer, baseline_wer = evaluate(model, "untrained baseline")
+        print("checkpoint will only be saved below untrained CER", round(best_cer, 4), flush=True)
+    for epoch in range(start_epoch, args.epochs):
         model.train()
         total_loss = 0.0
         for videos, targets, lengths in train_loader:
@@ -391,21 +604,74 @@ def main():
                 for ema_buffer, buffer in zip(ema.buffers(), model.buffers()):
                     ema_buffer.copy_(buffer)
             total_loss += float(loss.detach())
-        print("epoch", epoch, "loss", round(total_loss / len(train_loader), 4), "lr", optimizer.param_groups[0]["lr"], flush=True)
+        epoch_loss = total_loss / len(train_loader)
+        print("epoch", epoch, "loss", round(epoch_loss, 4), "lr", optimizer.param_groups[0]["lr"], flush=True)
+        train_indices = random.Random(SEED).sample(range(len(train_texts)), 200)
+        train_cer, train_wer = evaluate(
+            model,
+            f"epoch {epoch} train-subset",
+            crops=np.array(train_crops[train_indices]),
+            texts=[train_texts[index] for index in train_indices],
+        )
+        results = {"train_subset": {"cer": train_cer, "wer": train_wer, "clips": 200}}
         for label, network in (("raw", model), ("ema", ema)):
-            cer = evaluate(network, f"epoch {epoch} {label}")
+            cer, wer = evaluate(network, f"epoch {epoch} {label}")
+            results[label] = {"cer": cer, "wer": wer}
             if cer < best_cer:
                 best_cer = cer
                 torch.save(
-                    {"model": network.state_dict(), "epoch": epoch, "cer": cer, "version": 4, "val_speaker": VAL_SPEAKER},
-                    work_dir / "checkpoints" / "lipnet-grid-v4-best.pt",
+                    {
+                        "model": network.state_dict(),
+                        "epoch": epoch,
+                        "cer": cer,
+                        "wer": wer,
+                        "weights": label,
+                        "version": VERSION,
+                        "val_speaker": VAL_SPEAKER,
+                        "val_clips": len(val_items),
+                        "seed": SEED,
+                        "baselines": {name: score for name, (_, score) in baselines.items()},
+                        "commit": commit,
+                        "config": run_config,
+                    },
+                    best_path,
                 )
-                print("new best", round(best_cer, 4), label, flush=True)
+                print("new best", round(best_cer, 4), label, "saved", best_path, flush=True)
         torch.save(
-            {"model": model.state_dict(), "ema": ema.state_dict(), "epoch": epoch, "version": 4},
-            work_dir / "checkpoints" / "lipnet-grid-v4-last.pt",
+            {
+                "model": model.state_dict(),
+                "ema": ema.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(),
+                "scaler": scaler.state_dict(),
+                "epoch": epoch,
+                "step": step,
+                "best_cer": best_cer,
+                "version": VERSION,
+                "config": run_config,
+                "rng": {
+                    "random": random.getstate(),
+                    "numpy": np.random.get_state(),
+                    "torch": torch.get_rng_state(),
+                    "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+                },
+            },
+            last_path,
         )
-    print("best val CER", round(best_cer, 4), "speaker", VAL_SPEAKER)
+        record = {
+            "commit": commit,
+            "epoch": epoch,
+            "loss": epoch_loss,
+            "results": results,
+            "best_cer": best_cer,
+            "baselines": {name: score for name, (_, score) in baselines.items()},
+            "config": run_config,
+        }
+        with open(work_dir / "runs.jsonl", "a") as handle:
+            handle.write(json.dumps(record) + "\n")
+        print("saved resumable checkpoint", last_path, flush=True)
+    print("best val CER", round(best_cer, 4), "speaker", VAL_SPEAKER, "baselines",
+          {name: round(score, 4) for name, (_, score) in baselines.items()})
 
 
 if __name__ == "__main__":
