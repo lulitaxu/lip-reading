@@ -1,0 +1,32 @@
+seed: 7
+data:
+  corpus: grid
+  train_speakers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+  val_speaker: 10
+  val_clips: 200
+  val_sampling: seeded_random
+  final_test_speakers: [1, 2, 20, 22]
+preprocess:
+  mediapipe: "<0.10.30"
+  python: "<=3.12"
+  max_face_miss_fraction: 0.25
+  frames: 75
+  crop_width: 100
+  crop_height: 50
+model:
+  cnn_dropout: 0.2
+  gru_dropout: 0.3
+overfit_gate:
+  clips: 32
+  steps: 2000
+  dropout: 0.0
+  pass_cer_below: 0.05
+training:
+  epochs: 30
+  batch_size: 8
+  lr: 0.0003
+  warmup_epochs: 2
+  fresh_start: true
+tracking:
+  run_log: runs.jsonl
+  record: [commit, seed, config, speaker_split, cer, wer, train_cer, no_video_baselines]

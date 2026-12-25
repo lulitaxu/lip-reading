@@ -146,24 +146,33 @@ def constant_baseline_cer(texts, guess="bin blue at a zero now"):
     return sum(edit_distance(text, guess) for text in texts) / max(1, sum(len(text) for text in texts))
 
 
-def load_crops(video_path):
+def baseline_cers(texts):
+    from lipreading.baseline import baseline_report
+
+    return baseline_report(texts)
+
+
+def load_crops(video_path, return_misses=False):
     import cv2
 
-    from lipreading.preprocess import mouth_crop, resize_gray, to_gray
+    from lipreading.preprocess import mouth_crop_sequence, resize_gray, to_gray
 
     capture = cv2.VideoCapture(video_path)
-    crops = []
-    while len(crops) < 75:
+    frames = []
+    while len(frames) < 75:
         ok, frame = capture.read()
         if not ok:
             break
-        crops.append(resize_gray(to_gray(mouth_crop(frame))))
+        frames.append(frame)
     capture.release()
-    if not crops:
+    if not frames:
         raise ValueError(f"no frames decoded from {video_path}")
+    raw_crops, misses = mouth_crop_sequence(frames)
+    crops = [resize_gray(to_gray(crop)) for crop in raw_crops]
     while len(crops) < 75:
         crops.append(crops[-1])
-    return np.stack(crops).astype(np.uint8)
+    stacked = np.stack(crops).astype(np.uint8)
+    return (stacked, misses) if return_misses else stacked
 
 
 def cache_split(items, cache_path):
@@ -173,12 +182,15 @@ def cache_split(items, cache_path):
         if meta["texts"] == [item[2] for item in items]:
             return np.memmap(cache_path, dtype=np.uint8, mode="r", shape=(len(items), 75, 50, 100)), meta["texts"]
     crops = np.memmap(cache_path, dtype=np.uint8, mode="w+", shape=(len(items), 75, 50, 100))
+    total_misses = 0
     for index, item in enumerate(items):
-        crops[index] = load_crops(item[1])
+        crops[index], misses = load_crops(item[1], return_misses=True)
+        total_misses += misses
         if (index + 1) % 500 == 0:
             crops.flush()
             print("cached", index + 1, "/", len(items), flush=True)
     crops.flush()
+    print("face-miss frames reused from previous crop", total_misses, "of", len(items) * 75, flush=True)
     texts = [item[2] for item in items]
     meta_path.write_text(json.dumps({"texts": texts, "speakers": [item[0] for item in items]}))
     return crops, texts
@@ -269,7 +281,8 @@ def main():
     print("train", len(train_items), "speakers", sorted({item[0] for item in train_items}))
     print("val", len(val_items), "held-out speaker", VAL_SPEAKER, "seeded random, not first-sorted")
     print("val command counts", {word: sum(1 for item in val_items if item[2].split()[0] == word) for word in ("bin", "lay", "place", "set")})
-    print("no-video constant baseline val CER", round(constant_baseline_cer([item[2] for item in val_items]), 4))
+    for name, (guess, score) in baseline_cers([item[2] for item in val_items]).items():
+        print("no-video baseline", name, round(score, 4), repr(guess))
     if len(train_items) != 19000 or len(val_items) != 200:
         raise SystemExit("early guard: expected 19000 train clips and 200 val clips")
     train_crops, train_texts = cache_split(train_items, work_dir / "train-crops-v4.dat")

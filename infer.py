@@ -5,7 +5,7 @@ import numpy as np
 
 from lipreading.ctc import greedy_decode
 from lipreading.grammar import snap_sentence
-from lipreading.preprocess import mouth_crop, normalize_frames
+from lipreading.preprocess import mouth_crop_sequence, normalize_frames
 
 
 def read_video(path, max_frames=75):
@@ -17,11 +17,14 @@ def read_video(path, max_frames=75):
         ok, frame = capture.read()
         if not ok:
             break
-        frames.append(mouth_crop(frame))
+        frames.append(frame)
     capture.release()
     if not frames:
         raise SystemExit("no frames could be read")
-    return frames
+    crops, misses = mouth_crop_sequence(frames)
+    if misses:
+        print(f"face missed on {misses}/{len(frames)} frames, reused previous crop", file=sys.stderr)
+    return crops
 
 
 def read_webcam(seconds=3, fps=25):
@@ -35,7 +38,7 @@ def read_webcam(seconds=3, fps=25):
         ok, frame = capture.read()
         if not ok:
             break
-        frames.append(mouth_crop(frame))
+        frames.append(frame)
         cv2.imshow("lip-reading", frame)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
@@ -43,7 +46,10 @@ def read_webcam(seconds=3, fps=25):
     cv2.destroyAllWindows()
     if not frames:
         raise SystemExit("webcam gave no frames")
-    return frames
+    crops, misses = mouth_crop_sequence(frames)
+    if misses:
+        print(f"face missed on {misses}/{len(frames)} frames, reused previous crop", file=sys.stderr)
+    return crops
 
 
 def predict(frames, checkpoint):

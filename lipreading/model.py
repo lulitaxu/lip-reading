@@ -1,7 +1,7 @@
 from .vocab import VOCAB_SIZE
 
 
-def build_model(vocab_size=VOCAB_SIZE):
+def build_model(vocab_size=VOCAB_SIZE, cnn_dropout=0.2, gru_dropout=0.3):
     import torch
     from torch import nn
 
@@ -28,8 +28,9 @@ def build_model(vocab_size=VOCAB_SIZE):
                 num_layers=2,
                 bidirectional=True,
                 batch_first=True,
-                dropout=0.3,
+                dropout=gru_dropout,
             )
+            self.cnn_dropout = cnn_dropout
             self.classifier = nn.Linear(512, vocab_size)
 
         def forward(self, inputs):
@@ -37,7 +38,7 @@ def build_model(vocab_size=VOCAB_SIZE):
             for index, layer in enumerate(self.features):
                 features = layer(features)
                 if index in (3, 7):
-                    features = torch.nn.functional.dropout3d(features, 0.2, self.training)
+                    features = torch.nn.functional.dropout3d(features, self.cnn_dropout, self.training and self.cnn_dropout > 0)
             batch, channels, time, height, width = features.shape
             features = features.permute(0, 2, 1, 3, 4).reshape(batch, time, channels * height * width)
             outputs, _ = self.gru(features)

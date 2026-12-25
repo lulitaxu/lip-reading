@@ -14,9 +14,12 @@ def main():
     parser = argparse.ArgumentParser(description="Overfit 32 GRID clips, no augmentation. Pass: CER under 0.05.")
     parser.add_argument("--data-dir", default="/tmp/grid")
     parser.add_argument("--speaker", type=int, default=1)
-    parser.add_argument("--epochs", type=int, default=300)
+    parser.add_argument("--steps", type=int, default=2000)
+    parser.add_argument("--epochs", type=int, default=None, help="deprecated alias for --steps")
     parser.add_argument("--lr", type=float, default=1e-3)
     args = parser.parse_args()
+    if args.epochs is not None:
+        args.steps = args.epochs
 
     import torch
     from torch import nn
@@ -39,10 +42,11 @@ def main():
     texts = [item[2] for item in items]
     targets = [encode(text) for text in texts]
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = build_model().to(device)
+    model = build_model(cnn_dropout=0.0, gru_dropout=0.0).to(device)
+    print("dropout off, steps", args.steps, flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
     criterion = nn.CTCLoss(blank=0, zero_infinity=True)
-    for epoch in range(args.epochs + 1):
+    for epoch in range(args.steps + 1):
         model.train()
         optimizer.zero_grad()
         logits = model(videos.to(device))
@@ -52,12 +56,12 @@ def main():
             torch.full((32,), logits.shape[1], dtype=torch.long, device=device),
             torch.tensor([len(t) for t in targets], device=device),
         )
-        if epoch % 25 == 0 or epoch == args.epochs:
+        if epoch % 100 == 0 or epoch == args.steps:
             model.eval()
             with torch.no_grad():
                 preds = [greedy_decode(item) for item in model(videos.to(device)).float().cpu().numpy()]
             cer = sum(edit_distance(t, p) for t, p in zip(texts, preds)) / sum(len(t) for t in texts)
-            print("epoch", epoch, "loss", round(float(loss.detach()), 4), "train CER", round(cer, 4), flush=True)
+            print("step", epoch, "loss", round(float(loss.detach()), 4), "train CER", round(cer, 4), flush=True)
             print("true:", texts[0]); print("pred:", preds[0])
             if cer < 0.05:
                 print("PASS overfit 32")

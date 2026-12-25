@@ -1,4 +1,5 @@
 import os
+import sys
 
 import numpy as np
 
@@ -60,8 +61,9 @@ def _face_mesh():
 
             if not hasattr(mp, "solutions"):
                 raise RuntimeError(
-                    f"mediapipe {getattr(mp, '__version__', '?')} has no mp.solutions; "
-                    "pin mediapipe<0.10.30 or move to the Tasks API"
+                    f"mediapipe {getattr(mp, '__version__', '?')} has no mp.solutions "
+                    f"on Python {sys.version.split()[0]}; pin mediapipe<0.10.30 on "
+                    "Python 3.12 or lower, or move to the Tasks API on Python 3.13+"
                 )
             _FACE_MESH = mp.solutions.face_mesh.FaceMesh(
                 static_image_mode=True, max_num_faces=1
@@ -69,34 +71,77 @@ def _face_mesh():
         except Exception as error:
             if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
                 raise RuntimeError(
-                    "FaceMesh unavailable, refusing silent fixed crop. "
-                    "Pin mediapipe<0.10.30, or set LIP_ALLOW_FIXED_CROP=1 to opt in."
+                    f"FaceMesh unavailable on Python {sys.version.split()[0]}, refusing silent fixed crop. "
+                    "mediapipe<0.10.30 needs Python 3.12 or lower; on Python 3.13+ "
+                    "use the Tasks API instead. Set LIP_ALLOW_FIXED_CROP=1 only to opt in."
                 ) from error
             _FACE_MESH = None
     return _FACE_MESH
 
 
-def mouth_center(frame):
+def mouth_center_or_none(frame):
     face_mesh = _face_mesh()
+    height, width = frame.shape[:2]
     if face_mesh is None:
-        height, width = frame.shape[:2]
         return width / 2, height * 0.72
     result = face_mesh.process(np.ascontiguousarray(frame[:, :, ::-1]))
     if not result.multi_face_landmarks:
-        if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
-            raise RuntimeError("FaceMesh found no face; refusing silent fixed crop")
-        height, width = frame.shape[:2]
-        return width / 2, height * 0.72
+        return None
     landmarks = result.multi_face_landmarks[0].landmark
     mouth = [landmarks[index] for index in (61, 291, 13, 14)]
-    height, width = frame.shape[:2]
     return (
         sum(point.x for point in mouth) / len(mouth) * width,
         sum(point.y for point in mouth) / len(mouth) * height,
     )
 
 
+def mouth_center(frame):
+    center = mouth_center_or_none(frame)
+    if center is None:
+        if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
+            raise RuntimeError("FaceMesh found no face; refusing silent fixed crop")
+        height, width = frame.shape[:2]
+        return width / 2, height * 0.72
+    return center
+
+
 def mouth_crop(frame):
     center_x, center_y = mouth_center(frame)
     x1, y1, x2, y2 = crop_box(frame.shape, center_x, center_y)
     return frame[y1:y2, x1:x2]
+
+
+def mouth_crop_sequence(frames, max_miss_fraction=0.25):
+    frames = list(frames)
+    if not frames:
+        raise ValueError("no frames")
+    crops = []
+    misses = 0
+    last_crop = None
+    pending = 0
+    for frame in frames:
+        center = mouth_center_or_none(frame)
+        if center is None and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
+            misses += 1
+            if last_crop is None:
+                pending += 1
+            else:
+                crops.append(last_crop)
+            continue
+        if center is None:
+            height, width = frame.shape[:2]
+            center = width / 2, height * 0.72
+        x1, y1, x2, y2 = crop_box(frame.shape, center[0], center[1])
+        last_crop = frame[y1:y2, x1:x2]
+        if pending:
+            crops.extend([last_crop] * pending)
+            pending = 0
+        crops.append(last_crop)
+    if last_crop is None:
+        raise RuntimeError(f"FaceMesh found no face in any of {len(frames)} frames")
+    if misses > max_miss_fraction * len(frames):
+        raise RuntimeError(
+            f"FaceMesh missed {misses}/{len(frames)} frames, over the "
+            f"{max_miss_fraction:.0%} per-clip limit; inspect this clip instead of training on it"
+        )
+    return crops, misses
