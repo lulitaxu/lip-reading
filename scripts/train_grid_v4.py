@@ -19,26 +19,68 @@ sys.path.insert(0, str(ROOT))
 VAL_SPEAKER = 10
 TRAIN_SPEAKERS = [speaker for speaker in range(1, 21) if speaker != VAL_SPEAKER]
 ZENODO = "https://zenodo.org/records/3625687/files"
+# Zenodo alignments.zip folders are mis-assigned for these speakers. Verified
+# 2026-12-25 by matching each speaker zip central-directory stem set against
+# every alignment folder stem set: each video set matches exactly one folder.
+ALIGN_TO_SPEAKER = {5: 6, 6: 5, 10: 11, 11: 12, 12: 13, 13: 10, 14: 15, 15: 14, 18: 19, 19: 18, 21: 20}
+EXPECTED_CLIPS = 1000
 
 
-def fetch(data_dir, name):
-    path = data_dir / name
-    if zipfile.is_zipfile(path):
-        return path
-    subprocess.run(
-        ["wget", "-c", "--tries=20", "--timeout=30", "-q", f"{ZENODO}/{name}", "-O", str(path)],
-        check=True,
-    )
+def archive_ok(path, name):
     if not zipfile.is_zipfile(path):
-        raise SystemExit(f"{name} incomplete, rerun to resume")
-    return path
+        return False
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = [item for item in archive.namelist() if "__MACOSX" not in item]
+    except zipfile.BadZipFile:
+        return False
+    if name == "alignments.zip":
+        return sum(item.endswith(".align") for item in names) >= 34000
+    return sum(item.endswith(".mpg") for item in names) == EXPECTED_CLIPS
+
+
+def fetch(data_dir, name, attempts=5):
+    path = data_dir / name
+    for attempt in range(1, attempts + 1):
+        if archive_ok(path, name):
+            return path
+        print("download", name, "attempt", attempt, flush=True)
+        result = subprocess.run(
+            ["wget", "-c", "--tries=20", "--timeout=30", "-q", f"{ZENODO}/{name}", "-O", str(path)],
+        )
+        if result.returncode == 0 and archive_ok(path, name):
+            return path
+        print("retry", name, "wget exit", result.returncode, "size", path.stat().st_size if path.exists() else 0, flush=True)
+    raise SystemExit(f"{name} download incomplete or corrupt after {attempts} attempts, rerun to resume")
+
+
+def preflight(names):
+    import urllib.request
+
+    for name in names:
+        request = urllib.request.Request(f"{ZENODO}/{name}", method="HEAD")
+        with urllib.request.urlopen(request, timeout=30) as response:
+            size = int(response.headers.get("Content-Length") or 0)
+        if size <= 0:
+            raise SystemExit(f"preflight failed for {name}: no content length")
+        print("preflight ok", name, size, flush=True)
 
 
 def extract(data_dir, name, marker):
-    if marker.exists():
+    suffix = ".align" if name == "alignments.zip" else ".mpg"
+    existing = [item for item in marker.rglob(f"*{suffix}") if "__MACOSX" not in str(item)] if marker.exists() else []
+    needed = 34000 if name == "alignments.zip" else EXPECTED_CLIPS
+    if len(existing) >= needed:
         return
-    with zipfile.ZipFile(fetch(data_dir, name)) as archive:
-        archive.extractall(data_dir)
+    archive_path = fetch(data_dir, name)
+    with zipfile.ZipFile(archive_path) as archive:
+        members = [item for item in archive.namelist() if "__MACOSX" not in item and not item.endswith("Thumbs.db")]
+        archive.extractall(data_dir, members=members)
+    existing = [item for item in marker.rglob(f"*{suffix}") if "__MACOSX" not in str(item)]
+    if len(existing) < needed:
+        raise SystemExit(f"{name} extracted {len(existing)} {suffix} files, expected {needed}")
+    archive_path.unlink(missing_ok=True)
+    print("ready", name, len(existing), suffix, "zip removed to save disk", flush=True)
 
 
 def speaker_of(path):
@@ -53,13 +95,17 @@ def collect_samples(data_dir):
     videos = {}
     for pattern in ("**/*.mpg", "**/*.mp4"):
         for video_path in glob.glob(str(data_dir / pattern), recursive=True):
+            if "__MACOSX" in video_path:
+                continue
             key = (speaker_of(video_path), Path(video_path).stem)
             videos.setdefault(key, video_path)
     samples = []
     seen = set()
     for align_path in sorted(glob.glob(str(data_dir / "**/*.align"), recursive=True)):
+        if "__MACOSX" in align_path:
+            continue
         speaker = speaker_of(align_path)
-        speaker = {5: 6, 6: 5}.get(speaker, speaker)
+        speaker = ALIGN_TO_SPEAKER.get(speaker, speaker)
         key = (speaker, Path(align_path).stem)
         if key in seen or key not in videos:
             continue
@@ -72,6 +118,17 @@ def collect_samples(data_dir):
         if words:
             samples.append((speaker, videos[key], " ".join(words)))
     return samples
+
+
+def validate_samples(samples):
+    counts = {}
+    for speaker, _, _ in samples:
+        counts[speaker] = counts.get(speaker, 0) + 1
+    print("speaker counts", {speaker: counts.get(speaker, 0) for speaker in range(1, 21)}, flush=True)
+    missing = [speaker for speaker in TRAIN_SPEAKERS + [VAL_SPEAKER] if counts.get(speaker, 0) < EXPECTED_CLIPS]
+    if missing:
+        raise SystemExit(f"early guard: missing or short speakers {missing}, counts {counts}. Fix downloads before preprocessing.")
+    return counts
 
 
 def load_crops(video_path):
@@ -152,7 +209,12 @@ def main():
     parser.add_argument("--warmup-epochs", type=int, default=2)
     parser.add_argument("--warm-start", default="")
     parser.add_argument("--download", action="store_true")
+    parser.add_argument("--preflight-only", action="store_true")
     args = parser.parse_args()
+    names = [f"s{speaker}.zip" for speaker in TRAIN_SPEAKERS + [VAL_SPEAKER]] + ["alignments.zip"]
+    if args.preflight_only:
+        preflight(names)
+        return
 
     import torch
     from torch import nn
@@ -173,17 +235,19 @@ def main():
     data_dir.mkdir(parents=True, exist_ok=True)
     (work_dir / "checkpoints").mkdir(parents=True, exist_ok=True)
     if args.download:
+        preflight(names)
+        extract(data_dir, "alignments.zip", data_dir / "alignments")
         for speaker in TRAIN_SPEAKERS + [VAL_SPEAKER]:
             extract(data_dir, f"s{speaker}.zip", data_dir / f"s{speaker}")
-        extract(data_dir, "alignments.zip", data_dir / "alignments")
 
     samples = collect_samples(data_dir)
+    validate_samples(samples)
     train_items = [item for item in samples if item[0] in TRAIN_SPEAKERS]
     val_items = [item for item in samples if item[0] == VAL_SPEAKER][:200]
     print("train", len(train_items), "speakers", sorted({item[0] for item in train_items}))
     print("val", len(val_items), "held-out speaker", VAL_SPEAKER)
-    if len(train_items) < 15000 or len(val_items) < 200:
-        raise SystemExit("expected 19 train speakers and 200 val clips, check downloads with --download")
+    if len(train_items) < 19000 or len(val_items) < 200:
+        raise SystemExit("early guard: expected 19000 train clips and 200 val clips")
     train_crops, train_texts = cache_split(train_items, work_dir / "train-crops-v4.dat")
     val_crops, val_texts = cache_split(val_items, work_dir / "val-crops-v4.dat")
 
