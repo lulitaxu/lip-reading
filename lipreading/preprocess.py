@@ -8,12 +8,25 @@ MOUTH_HEIGHT = 50
 MAX_FRAMES = 75
 
 
+MOUTH_BOX_SCALE = 2.2
+
+
 def crop_box(frame_shape, center_x, center_y, width_ratio=0.42, height_ratio=0.22):
     height, width = frame_shape[:2]
     box_width = max(8, int(width * width_ratio))
     box_height = max(8, int(height * height_ratio))
     x1 = min(max(0, int(center_x - box_width / 2)), max(0, width - box_width))
     y1 = min(max(0, int(center_y - box_height / 2)), max(0, height - box_height))
+    return x1, y1, x1 + box_width, y1 + box_height
+
+
+def mouth_box(frame_shape, center_x, center_y, mouth_width):
+    height, width = frame_shape[:2]
+    box_width = int(round(MOUTH_BOX_SCALE * mouth_width))
+    box_width = min(max(16, box_width), width)
+    box_height = min(max(8, int(round(box_width * MOUTH_HEIGHT / MOUTH_WIDTH))), height)
+    x1 = min(max(0, int(round(center_x - box_width / 2))), max(0, width - box_width))
+    y1 = min(max(0, int(round(center_y - box_height / 2))), max(0, height - box_height))
     return x1, y1, x1 + box_width, y1 + box_height
 
 
@@ -79,20 +92,25 @@ def _face_mesh():
     return _FACE_MESH
 
 
-def mouth_center_or_none(frame):
+def mouth_geometry_or_none(frame):
     face_mesh = _face_mesh()
     height, width = frame.shape[:2]
     if face_mesh is None:
-        return width / 2, height * 0.72
+        return width / 2, height * 0.72, width * 0.42 / MOUTH_BOX_SCALE
     result = face_mesh.process(np.ascontiguousarray(frame[:, :, ::-1]))
     if not result.multi_face_landmarks:
         return None
     landmarks = result.multi_face_landmarks[0].landmark
     mouth = [landmarks[index] for index in (61, 291, 13, 14)]
-    return (
-        sum(point.x for point in mouth) / len(mouth) * width,
-        sum(point.y for point in mouth) / len(mouth) * height,
-    )
+    center_x = sum(point.x for point in mouth) / len(mouth) * width
+    center_y = sum(point.y for point in mouth) / len(mouth) * height
+    mouth_width = abs(landmarks[291].x - landmarks[61].x) * width
+    return center_x, center_y, max(mouth_width, 8.0)
+
+
+def mouth_center_or_none(frame):
+    geometry = mouth_geometry_or_none(frame)
+    return None if geometry is None else geometry[:2]
 
 
 def mouth_center(frame):
@@ -106,42 +124,67 @@ def mouth_center(frame):
 
 
 def mouth_crop(frame):
-    center_x, center_y = mouth_center(frame)
-    x1, y1, x2, y2 = crop_box(frame.shape, center_x, center_y)
+    geometry = mouth_geometry_or_none(frame)
+    if geometry is None:
+        if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
+            raise RuntimeError("FaceMesh found no face; refusing silent fixed crop")
+        height, width = frame.shape[:2]
+        geometry = width / 2, height * 0.72, width * 0.42 / MOUTH_BOX_SCALE
+    x1, y1, x2, y2 = mouth_box(frame.shape, *geometry)
     return frame[y1:y2, x1:x2]
+
+
+def _smooth(values, window=5):
+    array = np.asarray(values, dtype=np.float64)
+    if len(array) < 3:
+        return array
+    pad = window // 2
+    padded = np.pad(array, ((pad, pad), (0, 0)), mode="edge")
+    kernel = np.ones(window) / window
+    return np.stack([np.convolve(padded[:, column], kernel, mode="valid") for column in range(array.shape[1])], axis=1)
 
 
 def mouth_crop_sequence(frames, max_miss_fraction=0.25):
     frames = list(frames)
     if not frames:
         raise ValueError("no frames")
-    crops = []
-    misses = 0
-    last_crop = None
-    pending = 0
-    for frame in frames:
-        center = mouth_center_or_none(frame)
-        if center is None and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
-            misses += 1
-            if last_crop is None:
-                pending += 1
-            else:
-                crops.append(last_crop)
-            continue
-        if center is None:
-            height, width = frame.shape[:2]
-            center = width / 2, height * 0.72
-        x1, y1, x2, y2 = crop_box(frame.shape, center[0], center[1])
-        last_crop = frame[y1:y2, x1:x2]
-        if pending:
-            crops.extend([last_crop] * pending)
-            pending = 0
-        crops.append(last_crop)
-    if last_crop is None:
+    geometries = [mouth_geometry_or_none(frame) for frame in frames]
+    misses = sum(geometry is None for geometry in geometries)
+    if misses == len(frames) and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
         raise RuntimeError(f"FaceMesh found no face in any of {len(frames)} frames")
-    if misses > max_miss_fraction * len(frames):
+    if misses > max_miss_fraction * len(frames) and os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
         raise RuntimeError(
             f"FaceMesh missed {misses}/{len(frames)} frames, over the "
             f"{max_miss_fraction:.0%} per-clip limit; inspect this clip instead of training on it"
         )
+    good = [geometry for geometry in geometries if geometry is not None]
+    if not good:
+        height, width = frames[0].shape[:2]
+        good = [(width / 2, height * 0.72, width * 0.42 / MOUTH_BOX_SCALE)]
+        geometries = good * len(frames)
+        misses = 0
+    median_width = float(np.median([geometry[2] for geometry in good]))
+    filled = []
+    last = good[0]
+    for geometry in geometries:
+        if geometry is None:
+            filled.append(last)
+        else:
+            last = (geometry[0], geometry[1], median_width)
+            filled.append(last)
+    first_good = next(index for index, geometry in enumerate(geometries) if geometry is not None)
+    for index in range(first_good):
+        filled[index] = filled[first_good]
+    smoothed = _smooth([(geometry[0], geometry[1]) for geometry in filled])
+    crops = []
+    last_crop = None
+    for index, frame in enumerate(frames):
+        if geometries[index] is None and index > first_good:
+            crops.append(last_crop)
+            continue
+        x1, y1, x2, y2 = mouth_box(frame.shape, smoothed[index][0], smoothed[index][1], median_width)
+        last_crop = frame[y1:y2, x1:x2]
+        crops.append(last_crop)
+    for index in range(first_good):
+        crops[index] = crops[first_good]
     return crops, misses

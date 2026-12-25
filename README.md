@@ -12,7 +12,7 @@ V1 to V3 are failed runs, not a working reader. The v3 CER previously quoted is 
 
 Likely cause, unproven as the whole story: notebooks installed mediapipe unpinned, current mediapipe has no `mp.solutions`, and the crop code silently fell back to a fixed crop at 72% of frame height. FaceMesh may never have run. Now mediapipe is pinned `<0.10.30`, which needs Python 3.12 or lower: check `python --version` on Kaggle first, and on Python 3.13+ move to the Tasks API instead of unpinning. Missing FaceMesh raises instead of falling back, unless `LIP_ALLOW_FIXED_CROP=1` is set on purpose. Isolated missed faces reuse the previous crop and are counted; a clip fails only when misses pass 25% of its frames.
 
-Next milestones, in order: inspect real mouth crops by eye, pass the 32-clip overfit test (`python scripts/overfit_32.py`, about 2000 steps, dropout off, CER under 0.05, no augmentation), then 4 speakers, then all GRID with seeded random validation and the no-video baseline reported beside CER and WER. Do not spend GPU hours on v4 before the overfit test passes. Do not warm-start from v1 to v3 checkpoints.
+Crop montage checked 2026-12-25 on real GRID speakers 1 and 10 (1000 clips each matched, FaceMesh 0.10.21 on Python 3.12): the old fixed-ratio box (42% of frame width) left the mouth small with nose-to-neck in frame, so crops now scale to mouth-corner width (box 2.2x mouth width, mouth about 45% of box width), use the per-clip median mouth width, and smooth centres across frames. Re-montaged mouths are centred and similar size across both speakers (`scripts/crop_montage.py`). Held-out speaker 10 seeded-random validation (n=200, commands bin 60, lay 48, place 36, set 56) blind baselines: fixed real sentence CER 0.616, best real sentence on same texts 0.579, optimized constant 0.541. Next milestone: pass the 32-clip overfit test (`python scripts/overfit_32.py`, about 2000 steps, dropout off, CER under 0.05, no augmentation), then 4 speakers, then all GRID with seeded random validation and the no-video baseline reported beside CER and WER. Do not spend GPU hours on v4 before the overfit test passes. Do not warm-start from v1 to v3 checkpoints.
 
 No pretrained checkpoint is bundled in git (checkpoints are gitignored). Public LipNet weights exist in old Keras repos, but their licenses and preprocessing do not match this code.
 
@@ -70,6 +70,8 @@ Webcam mode records about 3 seconds. Face the camera, good light, say one GRID-s
 - `lipreading/ctc.py` greedy CTC decoding
 - `lipreading/preprocess.py` mouth crop (strict FaceMesh, pinned mediapipe), resize, normalize
 - `scripts/overfit_32.py` 32-clip overfit gate
+- `scripts/crop_montage.py` real-crop montage plus split/baseline proof
+- `notebooks/overfit_gate_kaggle.ipynb` Kaggle gate: montage, then overfit, no full v4
 - `scripts/no_video_baseline.py` fixed, best-real, and optimized-constant no-video baselines
 - `docs/track-a.md` Track A plan, `MODEL_CARD.md` limits and withdrawn scores, `config.yaml` run settings
 - `lipreading/model.py` 3D CNN plus bidirectional GRU

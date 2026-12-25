@@ -1,5 +1,6 @@
 import argparse
 import random
+import time
 import sys
 from pathlib import Path
 
@@ -42,6 +43,8 @@ def main():
     texts = [item[2] for item in items]
     targets = [encode(text) for text in texts]
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    print("device", device, "torch threads", torch.get_num_threads(), flush=True)
+    started = time.time()
     model = build_model(cnn_dropout=0.0, gru_dropout=0.0).to(device)
     print("dropout off, steps", args.steps, flush=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
@@ -61,7 +64,7 @@ def main():
             with torch.no_grad():
                 preds = [greedy_decode(item) for item in model(videos.to(device)).float().cpu().numpy()]
             cer = sum(edit_distance(t, p) for t, p in zip(texts, preds)) / sum(len(t) for t in texts)
-            print("step", epoch, "loss", round(float(loss.detach()), 4), "train CER", round(cer, 4), flush=True)
+            print("step", epoch, "loss", round(float(loss.detach()), 4), "train CER", round(cer, 4), "elapsed_s", round(time.time() - started), flush=True)
             print("true:", texts[0]); print("pred:", preds[0])
             if cer < 0.05:
                 print("PASS overfit 32")
