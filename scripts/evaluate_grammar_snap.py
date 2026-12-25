@@ -16,17 +16,20 @@ SAMPLE_PAIRS = [
 ]
 
 
+DIGIT_TO_WORD = {value: key for key, value in DIGIT_WORDS.items()}
+
+
 def normalize(text):
-    return " ".join(DIGIT_WORDS.get(word, word) for word in text.lower().split())
+    return " ".join(DIGIT_TO_WORD.get(word, word) for word in text.lower().split())
 
 
 def score(pairs, transform):
     cer = sum(
-        edit_distance(normalize(truth), transform(prediction))
+        edit_distance(normalize(truth), normalize(transform(prediction)))
         for truth, prediction in pairs
     ) / sum(len(normalize(truth)) for truth, _ in pairs)
     wer = sum(
-        edit_distance(normalize(truth).split(), transform(prediction).split())
+        edit_distance(normalize(truth).split(), normalize(transform(prediction)).split())
         for truth, prediction in pairs
     ) / sum(len(normalize(truth).split()) for truth, _ in pairs)
     return cer, wer

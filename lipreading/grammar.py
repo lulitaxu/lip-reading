@@ -4,7 +4,7 @@ COMMANDS = ("bin", "lay", "place", "set")
 COLORS = ("blue", "green", "red", "white")
 PREPOSITIONS = ("at", "by", "in", "with")
 LETTERS = tuple(chr(code) for code in range(ord("a"), ord("z") + 1) if chr(code) != "w")
-DIGITS = tuple(str(number) for number in range(10))
+DIGITS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 DIGIT_WORDS = {
     "zero": "0",
     "one": "1",
@@ -39,12 +39,9 @@ def edit_distance(left, right):
 
 def snap_word(word, options):
     cleaned = re.sub(r"[^a-z0-9]", "", word.lower())
-    cleaned = DIGIT_WORDS.get(cleaned, cleaned)
-    if options == DIGITS and cleaned.isalpha():
-        nearest = min(
-            DIGIT_WORDS, key=lambda option: (edit_distance(cleaned, option), option)
-        )
-        return DIGIT_WORDS[nearest]
+    if options == DIGITS and cleaned.isdigit():
+        return DIGITS[int(cleaned)]
+    cleaned = {value: key for key, value in DIGIT_WORDS.items()}.get(cleaned, cleaned)
     return min(options, key=lambda option: (edit_distance(cleaned, option), option))
 
 

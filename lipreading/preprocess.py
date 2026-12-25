@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 
 MOUTH_WIDTH = 100
@@ -56,10 +58,20 @@ def _face_mesh():
         try:
             import mediapipe as mp
 
+            if not hasattr(mp, "solutions"):
+                raise RuntimeError(
+                    f"mediapipe {getattr(mp, '__version__', '?')} has no mp.solutions; "
+                    "pin mediapipe<0.10.30 or move to the Tasks API"
+                )
             _FACE_MESH = mp.solutions.face_mesh.FaceMesh(
                 static_image_mode=True, max_num_faces=1
             )
-        except Exception:
+        except Exception as error:
+            if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
+                raise RuntimeError(
+                    "FaceMesh unavailable, refusing silent fixed crop. "
+                    "Pin mediapipe<0.10.30, or set LIP_ALLOW_FIXED_CROP=1 to opt in."
+                ) from error
             _FACE_MESH = None
     return _FACE_MESH
 
@@ -71,6 +83,8 @@ def mouth_center(frame):
         return width / 2, height * 0.72
     result = face_mesh.process(np.ascontiguousarray(frame[:, :, ::-1]))
     if not result.multi_face_landmarks:
+        if os.environ.get("LIP_ALLOW_FIXED_CROP") != "1":
+            raise RuntimeError("FaceMesh found no face; refusing silent fixed crop")
         height, width = frame.shape[:2]
         return width / 2, height * 0.72
     landmarks = result.multi_face_landmarks[0].landmark

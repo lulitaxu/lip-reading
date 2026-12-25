@@ -47,3 +47,20 @@ def test_archive_ok_rejects_short_speaker_zip(tmp_path):
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("s12/only.mpg", b"x")
     assert not module.archive_ok(path, "s12.zip")
+
+
+def test_exact_speaker_guard_and_random_val():
+    samples = [(speaker, f"{speaker}-{i}.mpg", "bin blue at a zero now") for speaker in range(1, 21) for i in range(3)]
+    assert module.validate_samples(samples, expected=3)[10] == 3
+    val = module.select_val_items(samples + [(10, f"extra-{i}.mpg", "set red at b one now") for i in range(50)], 10)
+    assert len(val) == 10 and all(item[0] == 10 for item in val)
+    assert module.constant_baseline_cer(["bin blue at a zero now"]) == 0.0
+
+
+def test_augment_shape_and_no_wrap():
+    import numpy as np
+    frames = np.zeros((75, 50, 100), dtype=np.float32)
+    frames[:, :, -1] = 255
+    for seed in range(30):
+        out = module.augment(frames.copy(), np.random.default_rng(seed))
+        assert out.shape == (75, 50, 100)

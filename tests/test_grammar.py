@@ -7,11 +7,11 @@ def test_edit_distance():
 
 
 def test_snap_near_miss():
-    assert snap_sentence("bin gren in d one agan") == "bin green in d 1 again"
+    assert snap_sentence("bin gren in d one agan") == "bin green in d one again"
 
 
 def test_snap_legal_sentence_unchanged():
-    assert snap_sentence("place white with z 9 please") == "place white with z 9 please"
+    assert snap_sentence("place white with z nine please") == "place white with z nine please"
 
 
 def test_snap_excludes_letter_w():
@@ -19,5 +19,5 @@ def test_snap_excludes_letter_w():
 
 
 def test_snap_fuzzy_digit_word():
-    assert snap_sentence("bin red at l fife soon") == "bin red at l 5 soon"
-    assert snap_sentence("set blue at a fie now") == "set blue at a 5 now"
+    assert snap_sentence("bin red at l fife soon") == "bin red at l five soon"
+    assert snap_sentence("set blue at a fie now") == "set blue at a five now"

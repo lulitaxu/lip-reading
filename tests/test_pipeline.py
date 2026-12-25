@@ -28,3 +28,17 @@ def test_crop_box_stays_inside():
     x1, y1, x2, y2 = crop_box((100, 200, 3), 0, 0)
     assert 0 <= x1 < x2 <= 200
     assert 0 <= y1 < y2 <= 100
+
+
+def test_face_mesh_missing_raises(monkeypatch):
+    import lipreading.preprocess as preprocess
+    monkeypatch.delenv("LIP_ALLOW_FIXED_CROP", raising=False)
+    monkeypatch.setattr(preprocess, "_FACE_MESH_TRIED", False)
+    monkeypatch.setattr(preprocess, "_FACE_MESH", None)
+    try:
+        preprocess.mouth_center(np.zeros((100, 200, 3), dtype=np.uint8))
+    except RuntimeError as error:
+        assert "fixed crop" in str(error) or "FaceMesh" in str(error)
+    else:
+        raise AssertionError("missing FaceMesh must raise, not silently fall back")
+    preprocess._FACE_MESH_TRIED = False

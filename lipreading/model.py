@@ -33,7 +33,11 @@ def build_model(vocab_size=VOCAB_SIZE):
             self.classifier = nn.Linear(512, vocab_size)
 
         def forward(self, inputs):
-            features = self.features(inputs)
+            features = inputs
+            for index, layer in enumerate(self.features):
+                features = layer(features)
+                if index in (3, 7):
+                    features = torch.nn.functional.dropout3d(features, 0.2, self.training)
             batch, channels, time, height, width = features.shape
             features = features.permute(0, 2, 1, 3, 4).reshape(batch, time, channels * height * width)
             outputs, _ = self.gru(features)

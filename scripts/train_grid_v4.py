@@ -120,15 +120,30 @@ def collect_samples(data_dir):
     return samples
 
 
-def validate_samples(samples):
+def validate_samples(samples, expected=EXPECTED_CLIPS):
     counts = {}
     for speaker, _, _ in samples:
         counts[speaker] = counts.get(speaker, 0) + 1
     print("speaker counts", {speaker: counts.get(speaker, 0) for speaker in range(1, 21)}, flush=True)
-    missing = [speaker for speaker in TRAIN_SPEAKERS + [VAL_SPEAKER] if counts.get(speaker, 0) < EXPECTED_CLIPS]
-    if missing:
-        raise SystemExit(f"early guard: missing or short speakers {missing}, counts {counts}. Fix downloads before preprocessing.")
+    wanted = set(TRAIN_SPEAKERS + [VAL_SPEAKER])
+    bad = sorted(speaker for speaker in wanted if counts.get(speaker, 0) != expected)
+    unexpected = sorted(set(counts) - wanted)
+    if bad or unexpected:
+        raise SystemExit(
+            f"early guard: exact speaker set required, wrong-count speakers {bad}, "
+            f"unexpected {unexpected}, counts {counts}. Fix downloads before preprocessing."
+        )
     return counts
+
+
+def select_val_items(samples, count=200, seed=7):
+    items = [item for item in samples if item[0] == VAL_SPEAKER]
+    random.Random(seed).shuffle(items)
+    return items[:count]
+
+
+def constant_baseline_cer(texts, guess="bin blue at a zero now"):
+    return sum(edit_distance(text, guess) for text in texts) / max(1, sum(len(text) for text in texts))
 
 
 def load_crops(video_path):
@@ -174,15 +189,22 @@ def augment(frames, rng):
     if rng.random() < 0.5:
         frames = frames[:, :, ::-1].copy()
     if rng.random() < 0.7:
-        dy = rng.integers(-3, 4)
-        dx = rng.integers(-5, 6)
-        frames = np.roll(frames, shift=(dy, dx), axis=(1, 2))
+        dy = int(rng.integers(-3, 4))
+        dx = int(rng.integers(-5, 6))
+        padded = np.pad(frames, ((0, 0), (3, 3), (5, 5)), mode="edge")
+        frames = padded[:, 3 + dy : 3 + dy + frames.shape[1], 5 + dx : 5 + dx + frames.shape[2]]
     if rng.random() < 0.7:
         frames = frames * rng.uniform(0.85, 1.15) + rng.uniform(-12, 12)
     if rng.random() < 0.5:
         rate = rng.uniform(0.9, 1.1)
-        positions = np.clip(np.arange(75) * rate, 0, 74).astype(int)
+        new_length = max(2, int(round(frames.shape[0] / rate)))
+        positions = np.linspace(0, frames.shape[0] - 1, new_length).round().astype(int)
         frames = frames[positions]
+        if new_length < 75:
+            frames = np.concatenate([frames, np.repeat(frames[-1:], 75 - new_length, axis=0)])
+        elif new_length > 75:
+            start = (new_length - 75) // 2
+            frames = frames[start : start + 75]
     if rng.random() < 0.3:
         start = int(rng.integers(0, 65))
         frames[start : start + int(rng.integers(3, 11))] = frames.mean()
@@ -243,10 +265,12 @@ def main():
     samples = collect_samples(data_dir)
     validate_samples(samples)
     train_items = [item for item in samples if item[0] in TRAIN_SPEAKERS]
-    val_items = [item for item in samples if item[0] == VAL_SPEAKER][:200]
+    val_items = select_val_items(samples, 200, seed=7)
     print("train", len(train_items), "speakers", sorted({item[0] for item in train_items}))
-    print("val", len(val_items), "held-out speaker", VAL_SPEAKER)
-    if len(train_items) < 19000 or len(val_items) < 200:
+    print("val", len(val_items), "held-out speaker", VAL_SPEAKER, "seeded random, not first-sorted")
+    print("val command counts", {word: sum(1 for item in val_items if item[2].split()[0] == word) for word in ("bin", "lay", "place", "set")})
+    print("no-video constant baseline val CER", round(constant_baseline_cer([item[2] for item in val_items]), 4))
+    if len(train_items) != 19000 or len(val_items) != 200:
         raise SystemExit("early guard: expected 19000 train clips and 200 val clips")
     train_crops, train_texts = cache_split(train_items, work_dir / "train-crops-v4.dat")
     val_crops, val_texts = cache_split(val_items, work_dir / "val-crops-v4.dat")
@@ -284,6 +308,7 @@ def main():
     )
     model = build_model().to(device)
     if args.warm_start:
+        print("WARNING warm-starting from a v1-v3 checkpoint that never beat the no-video baseline; fresh start is the default")
         state = torch.load(args.warm_start, map_location=device, weights_only=True)
         model.load_state_dict(state.get("model", state))
         print("warm-started from", args.warm_start)
