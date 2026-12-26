@@ -9,9 +9,9 @@ Goal: a LipNet-style model built from scratch that reads GRID sentences. Not fre
 | 1 | Crops aligned on eye and nose landmarks, scaled to face size, smoothed across frames | Mouths centred and same size across speakers, checked by eye on a montage |
 | 2 | 32-clip overfit, dropout off, about 2000 steps (`scripts/overfit_32.py`) | PASSED 2026-12-25 on Kaggle: CER 0.0149 at step 300, exact sentence predicted |
 | 3 | Crop once into a fingerprint-checked resumable memmap cache | Training never re-crops; partial cache resumes; stale cache refuses; face-miss frames counted |
-| 4 | Full GRID, fresh start, resumable checkpoints, one change per run | Random validation CER under 0.20 and clearly below the optimized no-video constant |
-| 5 | Beam search with GRID grammar | Beats greedy on validation |
-| 6 | Final test once: speakers 1, 2, 20, 22 | CER and WER reported with the no-video baselines beside them |
+| 4 | Full GRID, fresh start, resumable checkpoints, one change per run | PASSED 2026-12-26: v5 validation CER 0.0915 vs blind optimized constant 0.5411; separate unseen 200 speaker-10 clips raw CER 0.1056 vs blind 0.5188 |
+| 5 | Beam search with GRID grammar | Grammar snap already beats greedy on the unseen set (CER 0.1019 vs 0.1056, WER 0.2443 vs 0.2687); beam search still to test |
+| 6 | Final test once: speakers 1, 2, 20, 22 | Not run. V5 trained on speakers 1, 2, and 20, so this needs a fresh run excluding the final-test speakers or a clearly labelled seen-speaker caveat |
 
 ## Engineering rules
 

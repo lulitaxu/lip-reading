@@ -1,0 +1,2315 @@
+{
+  "checkpoint_file": "lipnet-grid-v5-best.pt",
+  "checkpoint_bytes": 18313411,
+  "checkpoint_sha256": "ce7a5f2d1a28ae1a5b4959ef0aede4c9efe2ff261ca60affa24140f939ec453c",
+  "weights_only": true,
+  "metadata": {
+    "epoch": 16,
+    "cer": 0.09149277688603531,
+    "wer": 0.2463295269168026,
+    "weights": "raw",
+    "version": 5,
+    "val_speaker": 10,
+    "val_clips": 200,
+    "seed": 7,
+    "baselines": {
+      "fixed_real_sentence": 0.6163723916532905,
+      "best_real_sentence_on_same_texts": 0.5790529695024077,
+      "optimized_constant_on_same_texts": 0.541131621187801
+    },
+    "commit": "d8f3396cb377a2f4ede32308502329d54cad6897",
+    "config": {
+      "version": 5,
+      "epochs": 30,
+      "batch_size": 8,
+      "lr": 0.0003,
+      "warmup_epochs": 2,
+      "seed": 7,
+      "train_speakers": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "val_speaker": 10,
+      "val_clips": 200,
+      "fresh_start": true
+    }
+  },
+  "state_keys": 39,
+  "missing_keys": [],
+  "unexpected_keys": [],
+  "parameters": 4575174,
+  "noise_logits_shape": [
+    1,
+    75,
+    38
+  ],
+  "noise_logits_finite": true,
+  "noise_decode": "set gree in m sine again",
+  "torch_version": "2.16.0+cpu",
+  "split": {
+    "speaker": 10,
+    "total_clips": 1000,
+    "seed": 7,
+    "method": "sorted by stem, Random(7).shuffle; val=first 200, unseen test=next 200",
+    "val_stems_sha256": "8488ea9623418465febd534ab4056b01bb125a6fcbf8eb5033655ff5fbfc1762",
+    "test_stems": [
+      "lbwh7a",
+      "lrau3a",
+      "praf8p",
+      "sgal7s",
+      "bbbv6p",
+      "swae9a",
+      "pgag8n",
+      "pril6n",
+      "sbid3a",
+      "sgal9a",
+      "lgwp8p",
+      "bgax9s",
+      "lwao2n",
+      "sbwe5a",
+      "sgaf3s",
+      "lbwb2p",
+      "lgwc8n",
+      "pbal5s",
+      "prbg3a",
+      "sriq4n",
+      "lrah3s",
+      "prwt5a",
+      "swwf7a",
+      "sgas3a",
+      "sgal6n",
+      "sgiz1s",
+      "lran6n",
+      "swbfzn",
+      "bric2p",
+      "sgie8n",
+      "prbm7a",
+      "lbig5a",
+      "lwao3s",
+      "bgad9a",
+      "lgwp9a",
+      "brwx7a",
+      "sgaz6p",
+      "lrin4p",
+      "pgwb2n",
+      "sriq6p",
+      "pgwh6n",
+      "lran7s",
+      "pgat9a",
+      "pbiy9s",
+      "swae8p",
+      "lbwb3a",
+      "pbaszp",
+      "pwwn6p",
+      "prwg6p",
+      "srwfzp",
+      "lgav2n",
+      "lgap1a",
+      "sraq8n",
+      "bgwr3s",
+      "bwixzp",
+      "sway9s",
+      "pgat6n",
+      "lwwc5a",
+      "swik7s",
+      "lbag6n",
+      "sgaf2n",
+      "srak5s",
+      "pbir5s",
+      "lwab5s",
+      "pbaz3s",
+      "lgwdzp",
+      "swbr9s",
+      "lgwx3a",
+      "bwwq6n",
+      "bbbv7a",
+      "pbwf9s",
+      "bbai4p",
+      "lbwo1a",
+      "pram1s",
+      "lrbb2n",
+      "brio9s",
+      "bgaq7a",
+      "pbaf2p",
+      "sgaz7a",
+      "lrab1a",
+      "pwwn4n",
+      "sriq7a",
+      "bbiizp",
+      "pwam9a",
+      "bwwy1s",
+      "lraa9s",
+      "pwwuzp",
+      "lwab6p",
+      "srby7s",
+      "lbitzn",
+      "swiy7a",
+      "brac5s",
+      "bwwe1a",
+      "bbib5s",
+      "lwbb8n",
+      "swbl7a",
+      "lwwp1s",
+      "lgio6p",
+      "bbib7a",
+      "bwip5s",
+      "sbwk7s",
+      "lgib9a",
+      "bwwq8p",
+      "sbad6p",
+      "lbba6n",
+      "lrwi2p",
+      "sgizzn",
+      "sgaz5s",
+      "bwijzn",
+      "swal1s",
+      "sbbk3s",
+      "srix9s",
+      "sbby1s",
+      "sbbk5a",
+      "bbavzn",
+      "lgbjzp",
+      "pbbz6n",
+      "pbaz5a",
+      "srik2p",
+      "sgiz3a",
+      "swie2n",
+      "lbat4n",
+      "srix8n",
+      "lgii3a",
+      "swwf4n",
+      "sgbf8p",
+      "lbag8p",
+      "pgah1a",
+      "swws5a",
+      "lgapzp",
+      "lbwu4p",
+      "brbc9s",
+      "lwwp2p",
+      "lrih1a",
+      "pgbu1s",
+      "praf9a",
+      "pwigzp",
+      "lrihzp",
+      "srbe6p",
+      "lbat6p",
+      "sbix4p",
+      "lrau1s",
+      "sgil2n",
+      "lgai4n",
+      "pgit2n",
+      "pgig5s",
+      "bbao9a",
+      "lrig8n",
+      "pras5s",
+      "lbit3a",
+      "pgan2n",
+      "bgaq5s",
+      "lwih4n",
+      "sgwgzn",
+      "bbiu8p",
+      "bbac1a",
+      "lrwb9a",
+      "bgwy9a",
+      "bgij8p",
+      "lgbc5s",
+      "praf6n",
+      "swbz4p",
+      "sgil3s",
+      "lwib2p",
+      "lran8p",
+      "sgwm5s",
+      "sbbezp",
+      "prwa2p",
+      "prwa1s",
+      "bgix7a",
+      "swbf1s",
+      "bbbc3s",
+      "srbr5a",
+      "pbbz9a",
+      "lbbn4n",
+      "srbr4p",
+      "sbwy4n",
+      "sbix2n",
+      "prwa3a",
+      "lrit7s",
+      "lwwv7a",
+      "bgbe1s",
+      "pbbm1a",
+      "bwip7a",
+      "pwwa6n",
+      "pwis6n",
+      "lgii1s",
+      "swir1s",
+      "srwe8n",
+      "pgiazn",
+      "lgbp3s",
+      "lria7a",
+      "sgwg3a",
+      "pril7s",
+      "pgbbzp",
+      "swal3a",
+      "sriq5s",
+      "bwbx6n",
+      "prbs9s",
+      "lgwx2p"
+    ],
+    "test_stems_sha256": "120ac0df02f0f5110352a7157dba65dc004727ea887d6cddac6683a8e7b48f8f",
+    "overlap": 0,
+    "test_command_counts": {
+      "lay": 59,
+      "place": 45,
+      "set": 62,
+      "bin": 34
+    }
+  },
+  "crops": {
+    "attempted": 200,
+    "strict_ok": 200,
+    "failed": [],
+    "total_face_miss_frames": 0,
+    "clips_with_misses": 0,
+    "seconds": 238.13593077659607
+  },
+  "unseen_test": {
+    "clips_scored": 200,
+    "raw_greedy": {
+      "cer": 0.10562960015914064,
+      "wer": 0.26866883116883117,
+      "exact": 9,
+      "exact_fraction": 0.045
+    },
+    "grammar_snap": {
+      "cer": 0.10185000994629004,
+      "wer": 0.24431818181818182,
+      "exact": 12,
+      "exact_fraction": 0.06
+    },
+    "baselines": {
+      "fixed_real_sentence": {
+        "guess": "bin blue at a zero now",
+        "cer": 0.6383528943703999
+      },
+      "best_real_sentence_on_same_texts": {
+        "guess": "lay green at p five soon",
+        "cer": 0.553809429082952
+      },
+      "optimized_constant_on_same_texts": {
+        "guess": "lat wree it p eie noan",
+        "cer": 0.5187984881639148
+      }
+    },
+    "inference_seconds": 60.24675488471985,
+    "examples_first_10": [
+      {
+        "stem": "lbwh7a",
+        "truth": "lay blue with h seven again",
+        "raw": "lay blue in x seven again",
+        "snap": "lay blue in x seven again",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrau3a",
+        "truth": "lay red at u three again",
+        "raw": "lay red at q three again",
+        "snap": "lay red at q three again",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "praf8p",
+        "truth": "place red at f eight please",
+        "raw": "place red at e eight please",
+        "snap": "place red at e eight please",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgal7s",
+        "truth": "set green at l seven soon",
+        "raw": "set green in l seven soon",
+        "snap": "set green in l seven soon",
+        "raw_cer": 0.08,
+        "snap_cer": 0.08,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbbv6p",
+        "truth": "bin blue by v six please",
+        "raw": "bin blue by m six please",
+        "snap": "bin blue by m six please",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "swae9a",
+        "truth": "set white at e nine again",
+        "raw": "ley white in n nine again",
+        "snap": "lay white in n nine again",
+        "raw_cer": 0.2,
+        "snap_cer": 0.24,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgag8n",
+        "truth": "place green at g eight now",
+        "raw": "place green at x sight now",
+        "snap": "place green at x eight now",
+        "raw_cer": 0.07692307692307693,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "pril6n",
+        "truth": "place red in l six now",
+        "raw": "place red an x fix now",
+        "snap": "place red at x six now",
+        "raw_cer": 0.13636363636363635,
+        "snap_cer": 0.13636363636363635,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbid3a",
+        "truth": "set sp blue in d three again",
+        "raw": "set blue with t three again",
+        "snap": "set blue with t three again",
+        "raw_cer": 0.25,
+        "snap_cer": 0.25,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgal9a",
+        "truth": "set green at l nine again",
+        "raw": "set green in o nine again",
+        "snap": "set green in o nine again",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      }
+    ],
+    "examples_best_5": [
+      {
+        "stem": "lgwp9a",
+        "truth": "lay green with p nine again",
+        "raw": "lay green with p nine again",
+        "snap": "lay green with p nine again",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwao3s",
+        "truth": "lay white at o three soon",
+        "raw": "lay white at o three soon",
+        "snap": "lay white at o three soon",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwwp2p",
+        "truth": "lay white with p two please",
+        "raw": "lay white with p two please",
+        "snap": "lay white with p two please",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwwv7a",
+        "truth": "lay white with v seven again",
+        "raw": "lay white with v seven again",
+        "snap": "lay white with v seven again",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbby1s",
+        "truth": "set blue by y one soon",
+        "raw": "set blue by y one soon",
+        "snap": "set blue by y one soon",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      }
+    ],
+    "examples_worst_5": [
+      {
+        "stem": "srix8n",
+        "truth": "set red in x eight now",
+        "raw": "set red at a nine again",
+        "snap": "set red at a nine again",
+        "raw_cer": 0.5454545454545454,
+        "snap_cer": 0.5454545454545454,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgiazn",
+        "truth": "place green in a zero now",
+        "raw": "lay green at x three soon",
+        "snap": "lay green at x three soon",
+        "raw_cer": 0.52,
+        "snap_cer": 0.52,
+        "face_misses": 0
+      },
+      {
+        "stem": "swbz4p",
+        "truth": "set white sp by z four sp please",
+        "raw": "lay white by c zeur please",
+        "snap": "lay white by c four please",
+        "raw_cer": 0.375,
+        "snap_cer": 0.3125,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgiz1s",
+        "truth": "set green in z one soon",
+        "raw": "lay red at z one soon",
+        "snap": "lay red at z one soon",
+        "raw_cer": 0.34782608695652173,
+        "snap_cer": 0.34782608695652173,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbat4n",
+        "truth": "lay blue at t four now",
+        "raw": "lay blue in d zero now",
+        "snap": "lay blue in d zero now",
+        "raw_cer": 0.3181818181818182,
+        "snap_cer": 0.3181818181818182,
+        "face_misses": 0
+      }
+    ],
+    "rows": [
+      {
+        "stem": "lbwh7a",
+        "truth": "lay blue with h seven again",
+        "raw": "lay blue in x seven again",
+        "snap": "lay blue in x seven again",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrau3a",
+        "truth": "lay red at u three again",
+        "raw": "lay red at q three again",
+        "snap": "lay red at q three again",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "praf8p",
+        "truth": "place red at f eight please",
+        "raw": "place red at e eight please",
+        "snap": "place red at e eight please",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgal7s",
+        "truth": "set green at l seven soon",
+        "raw": "set green in l seven soon",
+        "snap": "set green in l seven soon",
+        "raw_cer": 0.08,
+        "snap_cer": 0.08,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbbv6p",
+        "truth": "bin blue by v six please",
+        "raw": "bin blue by m six please",
+        "snap": "bin blue by m six please",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "swae9a",
+        "truth": "set white at e nine again",
+        "raw": "ley white in n nine again",
+        "snap": "lay white in n nine again",
+        "raw_cer": 0.2,
+        "snap_cer": 0.24,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgag8n",
+        "truth": "place green at g eight now",
+        "raw": "place green at x sight now",
+        "snap": "place green at x eight now",
+        "raw_cer": 0.07692307692307693,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "pril6n",
+        "truth": "place red in l six now",
+        "raw": "place red an x fix now",
+        "snap": "place red at x six now",
+        "raw_cer": 0.13636363636363635,
+        "snap_cer": 0.13636363636363635,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbid3a",
+        "truth": "set sp blue in d three again",
+        "raw": "set blue with t three again",
+        "snap": "set blue with t three again",
+        "raw_cer": 0.25,
+        "snap_cer": 0.25,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgal9a",
+        "truth": "set green at l nine again",
+        "raw": "set green in o nine again",
+        "snap": "set green in o nine again",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgwp8p",
+        "truth": "lay green with p eight sp please",
+        "raw": "lay green with p eight please",
+        "snap": "lay green with p eight please",
+        "raw_cer": 0.09375,
+        "snap_cer": 0.09375,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgax9s",
+        "truth": "bin green at x nine soon",
+        "raw": "bin green in l nine soon",
+        "snap": "bin green in l nine soon",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwao2n",
+        "truth": "lay white at o two now",
+        "raw": "lay white in r two now",
+        "snap": "lay white in r two now",
+        "raw_cer": 0.13636363636363635,
+        "snap_cer": 0.13636363636363635,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbwe5a",
+        "truth": "set blue with e five again",
+        "raw": "set blue in f five again",
+        "snap": "set blue in f five again",
+        "raw_cer": 0.15384615384615385,
+        "snap_cer": 0.15384615384615385,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgaf3s",
+        "truth": "set green at f three soon",
+        "raw": "set green at f three soon",
+        "snap": "set green at f three soon",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbwb2p",
+        "truth": "lay blue with sp b two please",
+        "raw": "lay blue in p two please",
+        "snap": "lay blue in p two please",
+        "raw_cer": 0.20689655172413793,
+        "snap_cer": 0.20689655172413793,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgwc8n",
+        "truth": "lay green with c eight now",
+        "raw": "lay green wih z eight now",
+        "snap": "lay green with z eight now",
+        "raw_cer": 0.07692307692307693,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbal5s",
+        "truth": "place blue at l five soon",
+        "raw": "place blue in o five soon",
+        "snap": "place blue in o five soon",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "prbg3a",
+        "truth": "place red by g three sp again",
+        "raw": "place red by d three again",
+        "snap": "place red by d three again",
+        "raw_cer": 0.13793103448275862,
+        "snap_cer": 0.13793103448275862,
+        "face_misses": 0
+      },
+      {
+        "stem": "sriq4n",
+        "truth": "set red in q four now",
+        "raw": "lay red in q four now",
+        "snap": "lay red in q four now",
+        "raw_cer": 0.14285714285714285,
+        "snap_cer": 0.14285714285714285,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrah3s",
+        "truth": "lay red at h three soon",
+        "raw": "lay red an x three soon",
+        "snap": "lay red at x three soon",
+        "raw_cer": 0.08695652173913043,
+        "snap_cer": 0.043478260869565216,
+        "face_misses": 0
+      },
+      {
+        "stem": "prwt5a",
+        "truth": "place red with t five again",
+        "raw": "place red with d five now",
+        "snap": "place red with d five now",
+        "raw_cer": 0.2222222222222222,
+        "snap_cer": 0.2222222222222222,
+        "face_misses": 0
+      },
+      {
+        "stem": "swwf7a",
+        "truth": "set white with f seven again",
+        "raw": "set white with f feven again",
+        "snap": "set white with f seven again",
+        "raw_cer": 0.03571428571428571,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgas3a",
+        "truth": "set green at s three again",
+        "raw": "set green at h three again",
+        "snap": "set green at h three again",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgal6n",
+        "truth": "set green at l six now",
+        "raw": "set green in l six now",
+        "snap": "set green in l six now",
+        "raw_cer": 0.09090909090909091,
+        "snap_cer": 0.09090909090909091,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgiz1s",
+        "truth": "set green in z one soon",
+        "raw": "lay red at z one soon",
+        "snap": "lay red at z one soon",
+        "raw_cer": 0.34782608695652173,
+        "snap_cer": 0.34782608695652173,
+        "face_misses": 0
+      },
+      {
+        "stem": "lran6n",
+        "truth": "lay red at n six now",
+        "raw": "lay red at x six now",
+        "snap": "lay red at x six now",
+        "raw_cer": 0.05,
+        "snap_cer": 0.05,
+        "face_misses": 0
+      },
+      {
+        "stem": "swbfzn",
+        "truth": "set white sp by f zero now",
+        "raw": "set white by b zero now",
+        "snap": "set white by b zero now",
+        "raw_cer": 0.15384615384615385,
+        "snap_cer": 0.15384615384615385,
+        "face_misses": 0
+      },
+      {
+        "stem": "bric2p",
+        "truth": "bin red in c two please",
+        "raw": "bin red at t zwro please",
+        "snap": "bin red at t zero please",
+        "raw_cer": 0.21739130434782608,
+        "snap_cer": 0.2608695652173913,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgie8n",
+        "truth": "set green in e eight now",
+        "raw": "set green at a eight now",
+        "snap": "set green at a eight now",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "prbm7a",
+        "truth": "place red by m seven again",
+        "raw": "place re by y seven again",
+        "snap": "place red by y seven again",
+        "raw_cer": 0.07692307692307693,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbig5a",
+        "truth": "lay blue in g five again",
+        "raw": "lay blue in d five again",
+        "snap": "lay blue in d five again",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwao3s",
+        "truth": "lay white at o three soon",
+        "raw": "lay white at o three soon",
+        "snap": "lay white at o three soon",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgad9a",
+        "truth": "bin green at d nine again",
+        "raw": "bin green at e nine again",
+        "snap": "bin green at e nine again",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgwp9a",
+        "truth": "lay green with p nine again",
+        "raw": "lay green with p nine again",
+        "snap": "lay green with p nine again",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "brwx7a",
+        "truth": "bin red with x seven again",
+        "raw": "bin red with s seven again",
+        "snap": "bin red with s seven again",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgaz6p",
+        "truth": "set green at z six please",
+        "raw": "set green an c six please",
+        "snap": "set green at c six please",
+        "raw_cer": 0.08,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrin4p",
+        "truth": "lay red in n four please",
+        "raw": "lay red at e four please",
+        "snap": "lay red at e four please",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgwb2n",
+        "truth": "place green with sp b two now",
+        "raw": "place green with p two now",
+        "snap": "place green with p two now",
+        "raw_cer": 0.10344827586206896,
+        "snap_cer": 0.10344827586206896,
+        "face_misses": 0
+      },
+      {
+        "stem": "sriq6p",
+        "truth": "set red in q six please",
+        "raw": "lay red at q six please",
+        "snap": "lay red at q six please",
+        "raw_cer": 0.21739130434782608,
+        "snap_cer": 0.21739130434782608,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgwh6n",
+        "truth": "place green with h six now",
+        "raw": "place green with x six now",
+        "snap": "place green with x six now",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "lran7s",
+        "truth": "lay red at n seven soon",
+        "raw": "lay green at x seven soon",
+        "snap": "lay green at x seven soon",
+        "raw_cer": 0.17391304347826086,
+        "snap_cer": 0.17391304347826086,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgat9a",
+        "truth": "place green at t nine again",
+        "raw": "place green at d nine again",
+        "snap": "place green at d nine again",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbiy9s",
+        "truth": "place blue in y nine soon",
+        "raw": "place blue with y nine soon",
+        "snap": "place blue with y nine soon",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "swae8p",
+        "truth": "set white at e eight please",
+        "raw": "set white in n eight please",
+        "snap": "set white in n eight please",
+        "raw_cer": 0.1111111111111111,
+        "snap_cer": 0.1111111111111111,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbwb3a",
+        "truth": "lay blue with b three again",
+        "raw": "lay blue in p three again",
+        "snap": "lay blue in p three again",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbaszp",
+        "truth": "place blue at s zero please",
+        "raw": "place blue at a zero please",
+        "snap": "place blue at a zero please",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "pwwn6p",
+        "truth": "place white with n six please",
+        "raw": "place white with x six please",
+        "snap": "place white with x six please",
+        "raw_cer": 0.034482758620689655,
+        "snap_cer": 0.034482758620689655,
+        "face_misses": 0
+      },
+      {
+        "stem": "prwg6p",
+        "truth": "place red with g six please",
+        "raw": "place red with d six please",
+        "snap": "place red with d six please",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "srwfzp",
+        "truth": "set red with f zero please",
+        "raw": "lay red wit f fero please",
+        "snap": "lay red with f zero please",
+        "raw_cer": 0.19230769230769232,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgav2n",
+        "truth": "lay green at v two now",
+        "raw": "lay green at f two now",
+        "snap": "lay green at f two now",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgap1a",
+        "truth": "lay green at p one again",
+        "raw": "lay green wat m one again",
+        "snap": "lay green at m one again",
+        "raw_cer": 0.08333333333333333,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "sraq8n",
+        "truth": "set red at q eight now",
+        "raw": "set red at u tight now",
+        "snap": "set red at u eight now",
+        "raw_cer": 0.09090909090909091,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgwr3s",
+        "truth": "bin green with r sp three soon",
+        "raw": "bin green with r three soon",
+        "snap": "bin green with r three soon",
+        "raw_cer": 0.1,
+        "snap_cer": 0.1,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwixzp",
+        "truth": "bin white in x zero please",
+        "raw": "bin white in s zero please",
+        "snap": "bin white in s zero please",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "sway9s",
+        "truth": "set white at y nine soon",
+        "raw": "set white in y nine soon",
+        "snap": "set white in y nine soon",
+        "raw_cer": 0.08333333333333333,
+        "snap_cer": 0.08333333333333333,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgat6n",
+        "truth": "place green at sp t six now",
+        "raw": "place green at x six now",
+        "snap": "place green at x six now",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwwc5a",
+        "truth": "lay white with c five again",
+        "raw": "lay white with e five again",
+        "snap": "lay white with e five again",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "swik7s",
+        "truth": "set white in k seven soon",
+        "raw": "set white in n seven soon",
+        "snap": "set white in n seven soon",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbag6n",
+        "truth": "lay blue at g six now",
+        "raw": "lay blue it c six now",
+        "snap": "lay blue at c six now",
+        "raw_cer": 0.09523809523809523,
+        "snap_cer": 0.047619047619047616,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgaf2n",
+        "truth": "set green at f sp two now",
+        "raw": "set green at f two now",
+        "snap": "set green at f two now",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "srak5s",
+        "truth": "set red at k five soon",
+        "raw": "set red at f five soon",
+        "snap": "set red at f five soon",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbir5s",
+        "truth": "place blue in r five soon",
+        "raw": "place blue it i five soon",
+        "snap": "place blue at i five soon",
+        "raw_cer": 0.08,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwab5s",
+        "truth": "lay white at b five soon",
+        "raw": "lay white in p five soon",
+        "snap": "lay white in p five soon",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbaz3s",
+        "truth": "place sp blue at z sp three soon",
+        "raw": "place blue at t three soon",
+        "snap": "place blue at t three soon",
+        "raw_cer": 0.21875,
+        "snap_cer": 0.21875,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgwdzp",
+        "truth": "lay green with sp d zero please",
+        "raw": "lay green with e zero please",
+        "snap": "lay green with e zero please",
+        "raw_cer": 0.12903225806451613,
+        "snap_cer": 0.12903225806451613,
+        "face_misses": 0
+      },
+      {
+        "stem": "swbr9s",
+        "truth": "set white sp by r nine soon",
+        "raw": "set white by o nine soon",
+        "snap": "set white by o nine soon",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgwx3a",
+        "truth": "lay green with x three again",
+        "raw": "lay green with s three again",
+        "snap": "lay green with s three again",
+        "raw_cer": 0.03571428571428571,
+        "snap_cer": 0.03571428571428571,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwwq6n",
+        "truth": "bin white with q six now",
+        "raw": "bin white with u six now",
+        "snap": "bin white with u six now",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbbv7a",
+        "truth": "bin blue by v seven again",
+        "raw": "bin blue by z seven again",
+        "snap": "bin blue by z seven again",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbwf9s",
+        "truth": "place blue with f nine soon",
+        "raw": "place blue with i nine soon",
+        "snap": "place blue with i nine soon",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbai4p",
+        "truth": "bin blue at i four please",
+        "raw": "bin blue wih r four please",
+        "snap": "bin blue with r four please",
+        "raw_cer": 0.16,
+        "snap_cer": 0.16,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbwo1a",
+        "truth": "lay blue with o one again",
+        "raw": "lay blue with q one again",
+        "snap": "lay blue with q one again",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "pram1s",
+        "truth": "place red at m one soon",
+        "raw": "place red in i one soon",
+        "snap": "place red in i one soon",
+        "raw_cer": 0.13043478260869565,
+        "snap_cer": 0.13043478260869565,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrbb2n",
+        "truth": "lay red by b two now",
+        "raw": "lay reed by p tighx now",
+        "snap": "lay red by p eight now",
+        "raw_cer": 0.3,
+        "snap_cer": 0.3,
+        "face_misses": 0
+      },
+      {
+        "stem": "brio9s",
+        "truth": "bin red in o nine soon",
+        "raw": "bin red in r nine soon",
+        "snap": "bin red in r nine soon",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgaq7a",
+        "truth": "bin green at q seven again",
+        "raw": "lay green in o seven again",
+        "snap": "lay green in o seven again",
+        "raw_cer": 0.23076923076923078,
+        "snap_cer": 0.23076923076923078,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbaf2p",
+        "truth": "place sp blue at f sp two please",
+        "raw": "place blue at a two please",
+        "snap": "place blue at a two please",
+        "raw_cer": 0.21875,
+        "snap_cer": 0.21875,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgaz7a",
+        "truth": "set green at z seven again",
+        "raw": "set red at t seven again",
+        "snap": "set red at t seven again",
+        "raw_cer": 0.15384615384615385,
+        "snap_cer": 0.15384615384615385,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrab1a",
+        "truth": "lay red at b one again",
+        "raw": "lay green it m one again",
+        "snap": "lay green at m one again",
+        "raw_cer": 0.22727272727272727,
+        "snap_cer": 0.18181818181818182,
+        "face_misses": 0
+      },
+      {
+        "stem": "pwwn4n",
+        "truth": "place white sp with n four now",
+        "raw": "place white wit p four now",
+        "snap": "place white with p four now",
+        "raw_cer": 0.16666666666666666,
+        "snap_cer": 0.13333333333333333,
+        "face_misses": 0
+      },
+      {
+        "stem": "sriq7a",
+        "truth": "set red in q seven again",
+        "raw": "set red at u seven again",
+        "snap": "set red at u seven again",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbiizp",
+        "truth": "bin blue in i zero please",
+        "raw": "bin blue in r zero please",
+        "snap": "bin blue in r zero please",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "pwam9a",
+        "truth": "place white at m nine again",
+        "raw": "place white at d ine again",
+        "snap": "place white at d nine again",
+        "raw_cer": 0.07407407407407407,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwwy1s",
+        "truth": "bin white sp with y one soon",
+        "raw": "bin white with y one soon",
+        "snap": "bin white with y one soon",
+        "raw_cer": 0.10714285714285714,
+        "snap_cer": 0.10714285714285714,
+        "face_misses": 0
+      },
+      {
+        "stem": "lraa9s",
+        "truth": "lay red at a nine soon",
+        "raw": "lay red at k nine soon",
+        "snap": "lay red at k nine soon",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "pwwuzp",
+        "truth": "place white sp with u zero please",
+        "raw": "place white with q zero please",
+        "snap": "place white with q zero please",
+        "raw_cer": 0.12121212121212122,
+        "snap_cer": 0.12121212121212122,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwab6p",
+        "truth": "lay white at b six please",
+        "raw": "lay white in p six please",
+        "snap": "lay white in p six please",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "srby7s",
+        "truth": "set red by y seven soon",
+        "raw": "lay green by y seven soon",
+        "snap": "lay green by y seven soon",
+        "raw_cer": 0.2608695652173913,
+        "snap_cer": 0.2608695652173913,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbitzn",
+        "truth": "lay blue in t zero now",
+        "raw": "lay blue at d two now",
+        "snap": "lay blue at d two now",
+        "raw_cer": 0.2727272727272727,
+        "snap_cer": 0.2727272727272727,
+        "face_misses": 0
+      },
+      {
+        "stem": "swiy7a",
+        "truth": "set white in y seven again",
+        "raw": "set white in y seven again",
+        "snap": "set white in y seven again",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "brac5s",
+        "truth": "bin red at c five soon",
+        "raw": "bin green at z five soon",
+        "snap": "bin green at z five soon",
+        "raw_cer": 0.18181818181818182,
+        "snap_cer": 0.18181818181818182,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwwe1a",
+        "truth": "bin white sp with e one again",
+        "raw": "bin white with a one again",
+        "snap": "bin white with a one again",
+        "raw_cer": 0.13793103448275862,
+        "snap_cer": 0.13793103448275862,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbib5s",
+        "truth": "bin blue in b five soon",
+        "raw": "bin blue in p five soon",
+        "snap": "bin blue in p five soon",
+        "raw_cer": 0.043478260869565216,
+        "snap_cer": 0.043478260869565216,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwbb8n",
+        "truth": "lay white sp by b eight now",
+        "raw": "lay white by y eight now",
+        "snap": "lay white by y eight now",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "swbl7a",
+        "truth": "set white by l seven again",
+        "raw": "set white by o seven again",
+        "snap": "set white by o seven again",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwwp1s",
+        "truth": "lay white with p one soon",
+        "raw": "lay white it p one soon",
+        "snap": "lay white at p one soon",
+        "raw_cer": 0.08,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgio6p",
+        "truth": "lay green in o six please",
+        "raw": "lay green it r six please",
+        "snap": "lay green at r six please",
+        "raw_cer": 0.08,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbib7a",
+        "truth": "bin blue in b seven again",
+        "raw": "bin blue wih p seven again",
+        "snap": "bin blue with p seven again",
+        "raw_cer": 0.12,
+        "snap_cer": 0.16,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwip5s",
+        "truth": "bin white in p five soon",
+        "raw": "bin white in b five soon",
+        "snap": "bin white in b five soon",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbwk7s",
+        "truth": "set blue with k seven soon",
+        "raw": "set blue with n seven soon",
+        "snap": "set blue with n seven soon",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgib9a",
+        "truth": "lay green in b nine again",
+        "raw": "lay green an p nine again",
+        "snap": "lay green at p nine again",
+        "raw_cer": 0.08,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwwq8p",
+        "truth": "bin white with q eight please",
+        "raw": "bin white with u eight please",
+        "snap": "bin white with u eight please",
+        "raw_cer": 0.034482758620689655,
+        "snap_cer": 0.034482758620689655,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbad6p",
+        "truth": "set blue at d six please",
+        "raw": "set blue in a six please",
+        "snap": "set blue in a six please",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbba6n",
+        "truth": "lay blue by a six now",
+        "raw": "lay blue by x six now",
+        "snap": "lay blue by x six now",
+        "raw_cer": 0.047619047619047616,
+        "snap_cer": 0.047619047619047616,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrwi2p",
+        "truth": "lay red with i two please",
+        "raw": "lay red win i two please",
+        "snap": "lay red in i two please",
+        "raw_cer": 0.08,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgizzn",
+        "truth": "set green in z zero now",
+        "raw": "set green in z zero now",
+        "snap": "set green in z zero now",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgaz5s",
+        "truth": "set green at z five soon",
+        "raw": "set green at c five soon",
+        "snap": "set green at c five soon",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwijzn",
+        "truth": "bin white in j zero now",
+        "raw": "bin white it z two now",
+        "snap": "bin white at z two now",
+        "raw_cer": 0.21739130434782608,
+        "snap_cer": 0.2608695652173913,
+        "face_misses": 0
+      },
+      {
+        "stem": "swal1s",
+        "truth": "set white at l one soon",
+        "raw": "set white in o one soon",
+        "snap": "set white in o one soon",
+        "raw_cer": 0.13043478260869565,
+        "snap_cer": 0.13043478260869565,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbbk3s",
+        "truth": "set blue by k three soon",
+        "raw": "set blue by a three soon",
+        "snap": "set blue by a three soon",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "srix9s",
+        "truth": "set red in x nine soon",
+        "raw": "set red in n nine soon",
+        "snap": "set red in n nine soon",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbby1s",
+        "truth": "set blue by y one soon",
+        "raw": "set blue by y one soon",
+        "snap": "set blue by y one soon",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbbk5a",
+        "truth": "set blue by k five again",
+        "raw": "set blue by a five again",
+        "snap": "set blue by a five again",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbavzn",
+        "truth": "bin blue at v zero now",
+        "raw": "bin blue in z zero now",
+        "snap": "bin blue in z zero now",
+        "raw_cer": 0.13636363636363635,
+        "snap_cer": 0.13636363636363635,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgbjzp",
+        "truth": "lay green by j zero please",
+        "raw": "lay green by y zero please",
+        "snap": "lay green by y zero please",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbbz6n",
+        "truth": "place blue by z six now",
+        "raw": "place blue by c six now",
+        "snap": "place blue by c six now",
+        "raw_cer": 0.043478260869565216,
+        "snap_cer": 0.043478260869565216,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbaz5a",
+        "truth": "place sp blue at z five again",
+        "raw": "place blue at t five again",
+        "snap": "place blue at t five again",
+        "raw_cer": 0.13793103448275862,
+        "snap_cer": 0.13793103448275862,
+        "face_misses": 0
+      },
+      {
+        "stem": "srik2p",
+        "truth": "set red in k two please",
+        "raw": "set red an a two please",
+        "snap": "set red at a two please",
+        "raw_cer": 0.08695652173913043,
+        "snap_cer": 0.13043478260869565,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgiz3a",
+        "truth": "set green in z three again",
+        "raw": "set green in c three again",
+        "snap": "set green in c three again",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "swie2n",
+        "truth": "set white in e two now",
+        "raw": "set white in t two now",
+        "snap": "set white in t two now",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbat4n",
+        "truth": "lay blue at t four now",
+        "raw": "lay blue in d zero now",
+        "snap": "lay blue in d zero now",
+        "raw_cer": 0.3181818181818182,
+        "snap_cer": 0.3181818181818182,
+        "face_misses": 0
+      },
+      {
+        "stem": "srix8n",
+        "truth": "set red in x eight now",
+        "raw": "set red at a nine again",
+        "snap": "set red at a nine again",
+        "raw_cer": 0.5454545454545454,
+        "snap_cer": 0.5454545454545454,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgii3a",
+        "truth": "lay green in i three again",
+        "raw": "lay green at r three again",
+        "snap": "lay green at r three again",
+        "raw_cer": 0.11538461538461539,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "swwf4n",
+        "truth": "set white with f four now",
+        "raw": "set white with n four now",
+        "snap": "set white with n four now",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgbf8p",
+        "truth": "set green by f eight sp please",
+        "raw": "lay green by y eige please",
+        "snap": "lay green by y eight please",
+        "raw_cer": 0.3,
+        "snap_cer": 0.23333333333333334,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbag8p",
+        "truth": "lay blue at g eight please",
+        "raw": "lay blue in d eight please",
+        "snap": "lay blue in d eight please",
+        "raw_cer": 0.11538461538461539,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgah1a",
+        "truth": "place green at h one again",
+        "raw": "place green at x one again",
+        "snap": "place green at x one again",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "swws5a",
+        "truth": "set white with s five again",
+        "raw": "set white in n five again",
+        "snap": "set white in n five again",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgapzp",
+        "truth": "lay green at p zero please",
+        "raw": "lay green in z zero please",
+        "snap": "lay green in z zero please",
+        "raw_cer": 0.11538461538461539,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbwu4p",
+        "truth": "lay blue with u four please",
+        "raw": "lay blue with q tour please",
+        "snap": "lay blue with q four please",
+        "raw_cer": 0.07407407407407407,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "brbc9s",
+        "truth": "bin red by c nine soon",
+        "raw": "bin red by z nine soon",
+        "snap": "bin red by z nine soon",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwwp2p",
+        "truth": "lay white with p two please",
+        "raw": "lay white with p two please",
+        "snap": "lay white with p two please",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrih1a",
+        "truth": "lay red in h one again",
+        "raw": "lay red in x one again",
+        "snap": "lay red in x one again",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgbu1s",
+        "truth": "place green by u one soon",
+        "raw": "place gree by q one soon",
+        "snap": "place green by q one soon",
+        "raw_cer": 0.08,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "praf9a",
+        "truth": "place red at f nine again",
+        "raw": "place red at x nine again",
+        "snap": "place red at x nine again",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "pwigzp",
+        "truth": "place white in g zero please",
+        "raw": "place whie at d two please",
+        "snap": "place white at d two please",
+        "raw_cer": 0.25,
+        "snap_cer": 0.21428571428571427,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrihzp",
+        "truth": "lay red in h zero please",
+        "raw": "lay red a k zero please",
+        "snap": "lay red at k zero please",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "srbe6p",
+        "truth": "set red by e six please",
+        "raw": "set red by e six please",
+        "snap": "set red by e six please",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbat6p",
+        "truth": "lay blue at t six please",
+        "raw": "lay blue in d six please",
+        "snap": "lay blue in d six please",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbix4p",
+        "truth": "set blue in x four sp please",
+        "raw": "set blue in s four please",
+        "snap": "set blue in s four please",
+        "raw_cer": 0.14285714285714285,
+        "snap_cer": 0.14285714285714285,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrau1s",
+        "truth": "lay red at u one soon",
+        "raw": "lay red at q oo loon",
+        "snap": "lay red at q one soon",
+        "raw_cer": 0.19047619047619047,
+        "snap_cer": 0.047619047619047616,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgil2n",
+        "truth": "set green in l two now",
+        "raw": "set green in f two now",
+        "snap": "set green in f two now",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgai4n",
+        "truth": "lay green at i four now",
+        "raw": "lay green at f four now",
+        "snap": "lay green at f four now",
+        "raw_cer": 0.043478260869565216,
+        "snap_cer": 0.043478260869565216,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgit2n",
+        "truth": "place green in t two now",
+        "raw": "place green in c two now",
+        "snap": "place green in c two now",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgig5s",
+        "truth": "place green in g five soon",
+        "raw": "place green at d five soon",
+        "snap": "place green at d five soon",
+        "raw_cer": 0.11538461538461539,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbao9a",
+        "truth": "bin blue at o sp nine again",
+        "raw": "bin blue at r nine again",
+        "snap": "bin blue at r nine again",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrig8n",
+        "truth": "lay red in g eight now",
+        "raw": "lay red at j eight now",
+        "snap": "lay red at j eight now",
+        "raw_cer": 0.13636363636363635,
+        "snap_cer": 0.13636363636363635,
+        "face_misses": 0
+      },
+      {
+        "stem": "pras5s",
+        "truth": "place red at s five soon",
+        "raw": "place red at x five soon",
+        "snap": "place red at x five soon",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbit3a",
+        "truth": "lay blue in t three again",
+        "raw": "lay blue at d three again",
+        "snap": "lay blue at d three again",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgan2n",
+        "truth": "place green at n two now",
+        "raw": "place red at x two now",
+        "snap": "place red at x two now",
+        "raw_cer": 0.16666666666666666,
+        "snap_cer": 0.16666666666666666,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgaq5s",
+        "truth": "bin green at q five soon",
+        "raw": "bin green in u five soon",
+        "snap": "bin green in u five soon",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwih4n",
+        "truth": "lay white in h four now",
+        "raw": "lay white in x four now",
+        "snap": "lay white in x four now",
+        "raw_cer": 0.043478260869565216,
+        "snap_cer": 0.043478260869565216,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgwgzn",
+        "truth": "set green with g zero now",
+        "raw": "lay green with e two now",
+        "snap": "lay green with e two now",
+        "raw_cer": 0.28,
+        "snap_cer": 0.28,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbiu8p",
+        "truth": "bin blue in u eight please",
+        "raw": "bin blue in q eight please",
+        "snap": "bin blue in q eight please",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbac1a",
+        "truth": "bin blue at c one again",
+        "raw": "bin blue at d one again",
+        "snap": "bin blue at d one again",
+        "raw_cer": 0.043478260869565216,
+        "snap_cer": 0.043478260869565216,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrwb9a",
+        "truth": "lay red with b nine again",
+        "raw": "lay red with p nine again",
+        "snap": "lay red with p nine again",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgwy9a",
+        "truth": "bin green with y nine again",
+        "raw": "bin green with h ine again",
+        "snap": "bin green with h nine again",
+        "raw_cer": 0.07407407407407407,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgij8p",
+        "truth": "bin green in j eight please",
+        "raw": "bin red at z eight please",
+        "snap": "bin red at z eight please",
+        "raw_cer": 0.2222222222222222,
+        "snap_cer": 0.2222222222222222,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgbc5s",
+        "truth": "lay green by c five soon",
+        "raw": "lay green by z five soon",
+        "snap": "lay green by z five soon",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "praf6n",
+        "truth": "place red at f six now",
+        "raw": "place reed at f six now",
+        "snap": "place red at f six now",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "swbz4p",
+        "truth": "set white sp by z four sp please",
+        "raw": "lay white by c zeur please",
+        "snap": "lay white by c four please",
+        "raw_cer": 0.375,
+        "snap_cer": 0.3125,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgil3s",
+        "truth": "set green in l three soon",
+        "raw": "set green in o three soon",
+        "snap": "set green in o three soon",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwib2p",
+        "truth": "lay white in b two please",
+        "raw": "lay white in p two please",
+        "snap": "lay white in p two please",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "lran8p",
+        "truth": "lay red at n eight please",
+        "raw": "lay red at s eight please",
+        "snap": "lay red at s eight please",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgwm5s",
+        "truth": "set green with sp m five soon",
+        "raw": "set green with i five soon",
+        "snap": "set green with i five soon",
+        "raw_cer": 0.13793103448275862,
+        "snap_cer": 0.13793103448275862,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbbezp",
+        "truth": "set blue by e zero please",
+        "raw": "set blue by t two please",
+        "snap": "set blue by t two please",
+        "raw_cer": 0.16,
+        "snap_cer": 0.16,
+        "face_misses": 0
+      },
+      {
+        "stem": "prwa2p",
+        "truth": "place red with a two please",
+        "raw": "place red with x two please",
+        "snap": "place red with x two please",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      },
+      {
+        "stem": "prwa1s",
+        "truth": "place red with a one soon",
+        "raw": "place red with k one soon",
+        "snap": "place red with k one soon",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgix7a",
+        "truth": "bin green in x seven again",
+        "raw": "bin green at s seven again",
+        "snap": "bin green at s seven again",
+        "raw_cer": 0.11538461538461539,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "swbf1s",
+        "truth": "set white sp by f one soon",
+        "raw": "set white by m one soon",
+        "snap": "set white by m one soon",
+        "raw_cer": 0.15384615384615385,
+        "snap_cer": 0.15384615384615385,
+        "face_misses": 0
+      },
+      {
+        "stem": "bbbc3s",
+        "truth": "bin blue by sp c three soon",
+        "raw": "bin blue bt z three soon",
+        "snap": "bin blue at z three soon",
+        "raw_cer": 0.18518518518518517,
+        "snap_cer": 0.2222222222222222,
+        "face_misses": 0
+      },
+      {
+        "stem": "srbr5a",
+        "truth": "set red by r five again",
+        "raw": "lay red by r five again",
+        "snap": "lay red by r five again",
+        "raw_cer": 0.13043478260869565,
+        "snap_cer": 0.13043478260869565,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbbz9a",
+        "truth": "place blue by z nine again",
+        "raw": "place blue by b tine again",
+        "snap": "place blue by b nine again",
+        "raw_cer": 0.07692307692307693,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "lbbn4n",
+        "truth": "lay blue by n four now",
+        "raw": "lay blue by y four now",
+        "snap": "lay blue by y four now",
+        "raw_cer": 0.045454545454545456,
+        "snap_cer": 0.045454545454545456,
+        "face_misses": 0
+      },
+      {
+        "stem": "srbr4p",
+        "truth": "set red by r four please",
+        "raw": "set red by i tour please",
+        "snap": "set red by i four please",
+        "raw_cer": 0.08333333333333333,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbwy4n",
+        "truth": "set blue with y four now",
+        "raw": "set blue with y fouo now",
+        "snap": "set blue with y four now",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "sbix2n",
+        "truth": "set blue in x two now",
+        "raw": "set blue in a two now",
+        "snap": "set blue in a two now",
+        "raw_cer": 0.047619047619047616,
+        "snap_cer": 0.047619047619047616,
+        "face_misses": 0
+      },
+      {
+        "stem": "prwa3a",
+        "truth": "place red with a three again",
+        "raw": "place red with k three again",
+        "snap": "place red with k three again",
+        "raw_cer": 0.03571428571428571,
+        "snap_cer": 0.03571428571428571,
+        "face_misses": 0
+      },
+      {
+        "stem": "lrit7s",
+        "truth": "lay red in t seven soon",
+        "raw": "lay red an d seven soon",
+        "snap": "lay red at d seven soon",
+        "raw_cer": 0.08695652173913043,
+        "snap_cer": 0.13043478260869565,
+        "face_misses": 0
+      },
+      {
+        "stem": "lwwv7a",
+        "truth": "lay white with v seven again",
+        "raw": "lay white with v seven again",
+        "snap": "lay white with v seven again",
+        "raw_cer": 0.0,
+        "snap_cer": 0.0,
+        "face_misses": 0
+      },
+      {
+        "stem": "bgbe1s",
+        "truth": "bin green by e one soon",
+        "raw": "bin green by n one soon",
+        "snap": "bin green by n one soon",
+        "raw_cer": 0.043478260869565216,
+        "snap_cer": 0.043478260869565216,
+        "face_misses": 0
+      },
+      {
+        "stem": "pbbm1a",
+        "truth": "place blue by m one again",
+        "raw": "place blue by y one again",
+        "snap": "place blue by y one again",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwip7a",
+        "truth": "bin white in p seven again",
+        "raw": "bin white at s seven again",
+        "snap": "bin white at s seven again",
+        "raw_cer": 0.11538461538461539,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "pwwa6n",
+        "truth": "place white with a six now",
+        "raw": "place white with i six now",
+        "snap": "place white with i six now",
+        "raw_cer": 0.038461538461538464,
+        "snap_cer": 0.038461538461538464,
+        "face_misses": 0
+      },
+      {
+        "stem": "pwis6n",
+        "truth": "place sp white in s six now",
+        "raw": "place white in i six now",
+        "snap": "place white in i six now",
+        "raw_cer": 0.14814814814814814,
+        "snap_cer": 0.14814814814814814,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgii1s",
+        "truth": "lay green in i one soon",
+        "raw": "lay green at r one soon",
+        "snap": "lay green at r one soon",
+        "raw_cer": 0.13043478260869565,
+        "snap_cer": 0.13043478260869565,
+        "face_misses": 0
+      },
+      {
+        "stem": "swir1s",
+        "truth": "set white in r one soon",
+        "raw": "set white at o one soon",
+        "snap": "set white at o one soon",
+        "raw_cer": 0.13043478260869565,
+        "snap_cer": 0.13043478260869565,
+        "face_misses": 0
+      },
+      {
+        "stem": "srwe8n",
+        "truth": "set red with e eight now",
+        "raw": "set red wih n eight now",
+        "snap": "set red with n eight now",
+        "raw_cer": 0.08333333333333333,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgiazn",
+        "truth": "place green in a zero now",
+        "raw": "lay green at x three soon",
+        "snap": "lay green at x three soon",
+        "raw_cer": 0.52,
+        "snap_cer": 0.52,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgbp3s",
+        "truth": "lay green by p three soon",
+        "raw": "lay green by m three soon",
+        "snap": "lay green by m three soon",
+        "raw_cer": 0.04,
+        "snap_cer": 0.04,
+        "face_misses": 0
+      },
+      {
+        "stem": "lria7a",
+        "truth": "lay red in a seven again",
+        "raw": "lay red at e seven again",
+        "snap": "lay red at e seven again",
+        "raw_cer": 0.125,
+        "snap_cer": 0.125,
+        "face_misses": 0
+      },
+      {
+        "stem": "sgwg3a",
+        "truth": "set green with g three again",
+        "raw": "sat green with c three again",
+        "snap": "set green with c three again",
+        "raw_cer": 0.07142857142857142,
+        "snap_cer": 0.03571428571428571,
+        "face_misses": 0
+      },
+      {
+        "stem": "pril7s",
+        "truth": "place red in l seven soon",
+        "raw": "place red at o seven soon",
+        "snap": "place red at o seven soon",
+        "raw_cer": 0.12,
+        "snap_cer": 0.12,
+        "face_misses": 0
+      },
+      {
+        "stem": "pgbbzp",
+        "truth": "place green by b zero please",
+        "raw": "place green by y zero please",
+        "snap": "place green by y zero please",
+        "raw_cer": 0.03571428571428571,
+        "snap_cer": 0.03571428571428571,
+        "face_misses": 0
+      },
+      {
+        "stem": "swal3a",
+        "truth": "set white at l three again",
+        "raw": "set white in o three again",
+        "snap": "set white in o three again",
+        "raw_cer": 0.11538461538461539,
+        "snap_cer": 0.11538461538461539,
+        "face_misses": 0
+      },
+      {
+        "stem": "sriq5s",
+        "truth": "set red in q five soon",
+        "raw": "set red at u five soon",
+        "snap": "set red at u five soon",
+        "raw_cer": 0.13636363636363635,
+        "snap_cer": 0.13636363636363635,
+        "face_misses": 0
+      },
+      {
+        "stem": "bwbx6n",
+        "truth": "bin white sp by sp x six now",
+        "raw": "bin white by s six now",
+        "snap": "bin white by s six now",
+        "raw_cer": 0.21428571428571427,
+        "snap_cer": 0.21428571428571427,
+        "face_misses": 0
+      },
+      {
+        "stem": "prbs9s",
+        "truth": "place red by s nine soon",
+        "raw": "place red by n nine soon",
+        "snap": "place red by n nine soon",
+        "raw_cer": 0.041666666666666664,
+        "snap_cer": 0.041666666666666664,
+        "face_misses": 0
+      },
+      {
+        "stem": "lgwx2p",
+        "truth": "lay green with x two please",
+        "raw": "lay green with l two please",
+        "snap": "lay green with l two please",
+        "raw_cer": 0.037037037037037035,
+        "snap_cer": 0.037037037037037035,
+        "face_misses": 0
+      }
+    ]
+  },
+  "total_seconds": 300.77695322036743,
+  "downloaded_as": "browser-download-20261226T162316.305761506Z-0-lipnet-grid-v5-best.zip",
+  "crop_backend": "solutions",
+  "mediapipe_version": "0.10.21",
+  "evaluated": "2026-12-26",
+  "sandboxed": true
+}
